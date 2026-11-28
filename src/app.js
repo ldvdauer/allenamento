@@ -944,16 +944,19 @@
         if (onDone) onDone(customTpl(c)); else render();
       }, 'pri block')]);
   }
+  /** Esercizi creati di una categoria; quelli con una categoria che non esiste più vanno in Other. */
+  const customIn = sec => S.custom.filter(c => (C.SECTIONS[c.section] ? c.section : 'other') === sec).sort((a, b) => a.name.localeCompare(b.name));
   function pickExercise(cb) {
     const list = h('div', {}), q = h('input', { class: 'inp', placeholder: 'Search…', oninput: () => fill() });
     let ov;
     const row = (name, sub, tpl) => h('div', { class: 'blk', style: 'cursor:pointer', onclick: () => { ov.remove(); cb(tpl()); } }, h('div', { class: 'grow n' }, name), sub ? h('div', { class: 'm' }, sub) : null);
     const fill = () => {
-      const t = q.value.trim().toLowerCase(), nodes = [], mine = S.custom.filter(c => !t || c.name.toLowerCase().includes(t));
-      if (mine.length) nodes.push(secHead('My exercises'), ...mine.map(c => row(h('span', {}, catBar(c.section), c.name), '', () => customTpl(c))));
+      // Gli esercizi creati stanno nella loro categoria insieme agli altri (nota di Leo del 28 nov)
+      const t = q.value.trim().toLowerCase(), nodes = [];
       for (const [sec, label] of Object.entries(C.SECTIONS)) {
         const items = C.LIBRARY.filter(x => x.section === sec && (!t || x.name.toLowerCase().includes(t)));
-        if (items.length) nodes.push(secHead(label, sec), ...items.map(x => row(x.name, '', () => C.stdVariant(x.key))));
+        const mine = customIn(sec).filter(c => !t || c.name.toLowerCase().includes(t));
+        if (items.length || mine.length) nodes.push(secHead(label, sec), ...items.map(x => row(x.name, '', () => C.stdVariant(x.key))), ...mine.map(c => row(c.name, 'mine', () => customTpl(c))));
       }
       list.replaceChildren(...(nodes.length ? nodes : [h('p', { class: 'sub' }, 'No exercise with this name: create it with "+ New".')]));
     };
@@ -963,12 +966,13 @@
   function viewLibrary() {
     const list = h('div', {}), q = h('input', { class: 'inp', placeholder: 'Search…', oninput: () => fill() });
     const fill = () => {
-      const t = q.value.trim().toLowerCase(), nodes = [], mine = S.custom.filter(c => !t || c.name.toLowerCase().includes(t));
-      if (mine.length) nodes.push(secHead('My exercises'), ...mine.map(c => h('div', { class: 'blk' }, h('div', { class: 'grow' }, h('div', { class: 'n' }, catBar(c.section), c.name), h('div', { class: 'p' }, C.SECTIONS[c.section] || 'Other')),
-        btn('Delete', async () => { if (await confirmDlg(`Delete "${c.name}" from the library? Days that contain it do not change.`, 'Delete')) { S.custom = S.custom.filter(x => x !== c); save(); render(); } }, 'sm danger'))));
+      const t = q.value.trim().toLowerCase(), nodes = [];
+      const mineRow = c => h('div', { class: 'blk' }, h('div', { class: 'grow' }, h('div', { class: 'n' }, c.name, h('span', { class: 'tag', style: 'margin-left:8px' }, 'mine'))),
+        btn('Delete', async () => { if (await confirmDlg(`Delete "${c.name}" from the library? Days that contain it do not change.`, 'Delete')) { S.custom = S.custom.filter(x => x !== c); save(); render(); } }, 'sm danger'));
       for (const [sec, label] of Object.entries(C.SECTIONS)) {
         const items = C.LIBRARY.filter(x => x.section === sec && (!t || x.name.toLowerCase().includes(t)));
-        if (items.length) nodes.push(secHead(label, sec), ...items.map(x => h('div', { class: 'blk' }, h('div', { class: 'grow n' }, x.name))));
+        const mine = customIn(sec).filter(c => !t || c.name.toLowerCase().includes(t));
+        if (items.length || mine.length) nodes.push(secHead(label, sec), ...items.map(x => h('div', { class: 'blk' }, h('div', { class: 'grow n' }, x.name))), ...mine.map(mineRow));
       }
       list.replaceChildren(...(nodes.length ? nodes : [h('p', { class: 'sub' }, 'No results.')]));
     };
