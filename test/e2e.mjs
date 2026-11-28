@@ -316,7 +316,7 @@ const pickTxt = await txt('.sheet');
 ok(!pickTxt.includes('My exercises') && pickTxt.indexOf('Circuito spray') > pickTxt.indexOf(cSec) && (pickTxt.slice(pickTxt.indexOf(cSec), pickTxt.indexOf('Circuito spray')).match(/\n(Fingers|Strength|Power endurance|Endurance|Technique|Conditioning|Mobility|Other)\n/g) || []).length === 0, 'scelta esercizio: quello creato è nella sua categoria (' + cSec + ')');
 await pg.evaluate(() => document.querySelectorAll('.overlay').forEach(o => o.remove()));
 await go('library'); const libTxt = await txt('#view');
-ok(!libTxt.includes('My exercises') && libTxt.indexOf('Circuito spray') > libTxt.indexOf('\n' + cSec + '\n'), 'libreria: quello creato è nella sua categoria, con "mine"');
+ok(!libTxt.includes('My exercises') && !/\bmine\b/.test(libTxt) && libTxt.indexOf('Circuito spray') > libTxt.indexOf('\n' + cSec + '\n'), 'libreria: quello creato è nella sua categoria');
 await go('calendar-2027-06-01');
 await clickText('Edit day', '#view'); await pg.type('.sheet label input', 'Natale al muro'); await clickText('Save', '.sheet');
 await clickText('Edit day', '#view'); await shot('15-day-sheet'); await pg.evaluate(() => document.querySelectorAll('.overlay').forEach(o => o.remove())); ok((await txt('#view')).includes('Natale al muro'), 'Day…: titolo facoltativo della giornata');

@@ -956,7 +956,7 @@
       for (const [sec, label] of Object.entries(C.SECTIONS)) {
         const items = C.LIBRARY.filter(x => x.section === sec && (!t || x.name.toLowerCase().includes(t)));
         const mine = customIn(sec).filter(c => !t || c.name.toLowerCase().includes(t));
-        if (items.length || mine.length) nodes.push(secHead(label, sec), ...items.map(x => row(x.name, '', () => C.stdVariant(x.key))), ...mine.map(c => row(c.name, 'mine', () => customTpl(c))));
+        if (items.length || mine.length) nodes.push(secHead(label, sec), ...items.map(x => row(x.name, '', () => C.stdVariant(x.key))), ...mine.map(c => row(c.name, '', () => customTpl(c))));
       }
       list.replaceChildren(...(nodes.length ? nodes : [h('p', { class: 'sub' }, 'No exercise with this name: create it with "+ New".')]));
     };
@@ -967,7 +967,7 @@
     const list = h('div', {}), q = h('input', { class: 'inp', placeholder: 'Search…', oninput: () => fill() });
     const fill = () => {
       const t = q.value.trim().toLowerCase(), nodes = [];
-      const mineRow = c => h('div', { class: 'blk' }, h('div', { class: 'grow' }, h('div', { class: 'n' }, c.name, h('span', { class: 'tag', style: 'margin-left:8px' }, 'mine'))),
+      const mineRow = c => h('div', { class: 'blk' }, h('div', { class: 'grow' }, h('div', { class: 'n' }, c.name)),
         btn('Delete', async () => { if (await confirmDlg(`Delete "${c.name}" from the library? Days that contain it do not change.`, 'Delete')) { S.custom = S.custom.filter(x => x !== c); save(); render(); } }, 'sm danger'));
       for (const [sec, label] of Object.entries(C.SECTIONS)) {
         const items = C.LIBRARY.filter(x => x.section === sec && (!t || x.name.toLowerCase().includes(t)));
