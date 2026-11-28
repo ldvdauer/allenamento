@@ -309,6 +309,15 @@ const nExtras = await pg.evaluate(() => __app.state.extras.length);
 await clickText('+ Exercise', '#view'); await clickText('+ New');
 await pg.type('.sheet input', 'Circuito spray'); await clickText('Create exercise');
 ok((await txt('#view')).includes('Circuito spray') && !(await txt('#view')).includes('Rest day') && await pg.evaluate(n => __app.state.extras.length === n + 1, nExtras), 'primo esercizio aggiunto: il giorno diventa di allenamento');
+// gli esercizi creati stanno nella loro categoria, con gli altri (nota del 28 nov)
+const cSec = await pg.evaluate(() => Core.SECTIONS[__app.state.custom.find(c => c.name === 'Circuito spray').section]);
+await clickText('+ Exercise', '#view'); await sleep(80);
+const pickTxt = await txt('.sheet');
+ok(!pickTxt.includes('My exercises') && pickTxt.indexOf('Circuito spray') > pickTxt.indexOf(cSec) && (pickTxt.slice(pickTxt.indexOf(cSec), pickTxt.indexOf('Circuito spray')).match(/\n(Fingers|Strength|Power endurance|Endurance|Technique|Conditioning|Mobility|Other)\n/g) || []).length === 0, 'scelta esercizio: quello creato è nella sua categoria (' + cSec + ')');
+await pg.evaluate(() => document.querySelectorAll('.overlay').forEach(o => o.remove()));
+await go('library'); const libTxt = await txt('#view');
+ok(!libTxt.includes('My exercises') && libTxt.indexOf('Circuito spray') > libTxt.indexOf('\n' + cSec + '\n'), 'libreria: quello creato è nella sua categoria, con "mine"');
+await go('calendar-2027-06-01');
 await clickText('Edit day', '#view'); await pg.type('.sheet label input', 'Natale al muro'); await clickText('Save', '.sheet');
 await clickText('Edit day', '#view'); await shot('15-day-sheet'); await pg.evaluate(() => document.querySelectorAll('.overlay').forEach(o => o.remove())); ok((await txt('#view')).includes('Natale al muro'), 'Day…: titolo facoltativo della giornata');
 // Libreria → ogni aggiunta è un'istanza con parametri propri: modificarne una non tocca l'altra
@@ -357,7 +366,7 @@ await clickText('Create test', '.sheet');
 ok((await txt('#view')).includes('Hang a una mano') && (await txt('#view')).includes('22 mm · one hand'), 'test personalizzato: tacca, mani e unità sono parametri');
 await shot('11-test', true);
 await go('library'); await shot('12-libreria');
-ok((await txt('#view')).includes('Limit bouldering') && (await txt('#view')).includes('MY EXERCISES') && (await txt('#view')).includes('Circuito spray') && !/versioni|Karma|\d ×/.test(await txt('#view')), 'libreria: solo nomi, più i miei esercizi; nessun parametro né descrizione');
+ok((await txt('#view')).includes('Limit bouldering') && !(await txt('#view')).includes('MY EXERCISES') && (await txt('#view')).includes('Circuito spray') && !/versioni|Karma|\d ×/.test(await txt('#view')), 'libreria: solo nomi, i miei esercizi nelle loro categorie; nessun parametro né descrizione');
 await go('calendar-2027-06-01');
 await shot('8-calendario-giorno');
 
