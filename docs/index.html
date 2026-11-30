@@ -531,6 +531,25 @@ review|other|Attempt review|10|`.split('\n').map(line => {
     if (maxes.bw == null || isNaN(maxes.bw)) return null;
     return Math.round(((maxes.bw + max) * load.pct / 100 - maxes.bw) * 2) / 2;
   }
+  /** Kg previsti di un esercizio: calcolati dalla % del massimale quando il massimale c'è, altrimenti i kg scritti a mano
+      nei parametri (`load.kg`). Così il timer li propone già (nota di Leo del 30 nov). */
+  function planKg(load, cue, maxes) {
+    const kg = loadKg(load, cue, maxes);
+    if (kg != null) return kg;
+    return load && Number.isFinite(load.kg) ? load.kg : null;
+  }
+  /** % del massimale che corrisponde a dei kg (inversa di loadKg, arrotondata a 0,1); null se manca un valore. */
+  function pctFor(load, kg, cue, maxes) {
+    if (!load || kg == null || isNaN(kg)) return null;
+    const max = maxes[loadKey(load, cue)];
+    if (max == null || isNaN(max)) return null;
+    const p = load.mode === 'lift' ? (max ? kg / max * 100 : null) : (maxes.bw == null || isNaN(maxes.bw) || !(maxes.bw + max) ? null : (maxes.bw + kg) / (maxes.bw + max) * 100);
+    if (p == null) return null;
+    // la % più "tonda" che dà gli stessi kg (passi di 5, 2,5, 1, 0,5): 4,5 kg → 82,5% invece di 82,8%
+    const want = Math.round(kg * 2) / 2;
+    for (const step of [5, 2.5, 1, 0.5]) { const c = Math.round(p / step) * step; if (loadKg({ ...load, pct: c }, cue, maxes) === want) return c; }
+    return Math.round(p * 10) / 10;
+  }
   /** Ultimo valore registrato per ogni test = massimale corrente. */
   function latestMaxes(tests) {
     const out = {}, when = {};
@@ -1301,7 +1320,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
   return {
     CLIMBING, LEGACY_SECTION, slotOf, blockSection, timeBySection, weeklyGroups, describe, leftoverNote, splitCues, fmtRest, PAIRS, refKeys, LEGACY_NAMES, normSide, firstOffset, firstSessionDate, planEnd, planShownStart, inWindow, overlapping, lastSession, startForFirst, recordsOf, lastRecord, nextLoad, TEST_TEMPLATES, testLabel, SECTIONS, LIBRARY, STD, stdVariant, matchStd, exName, GRIPS, gripKey, gripText,
     DAY_TYPES, PERIODS, SLOTS, fmtLoads, GRADES, ROUTE_GRADES, gradeList, GRADE_SCALES, gradeIdx, fmtGrade, DEFAULT_SURFACES, inferSurface, validISO, uid, toISO, fromISO, todayISO, addDays, diffDays, mondayOf,
-    inferLoad, loadKey, loadKg, latestMaxes, fmtKg, cycle, cueAt, intervalMinutes, buildSteps, normInterval, isSided, switchOf, toSeries, sidesToSeries, SWITCH_DEFAULT, sessionDates, deletePlan, relinkLogs, mergeLogs, exKey,
+    inferLoad, loadKey, loadKg, planKg, pctFor, latestMaxes, fmtKg, cycle, cueAt, intervalMinutes, buildSteps, normInterval, isSided, switchOf, toSeries, sidesToSeries, SWITCH_DEFAULT, sessionDates, deletePlan, relinkLogs, mergeLogs, exKey,
     importYaml, exportYaml, parseDuration, parseWeeks, fmtWeeks, testExercise, YAML_REFS, locate, dateOf, sessionMinutes, cloneSession, validState,
     niceRange, scheduled, weeklyStats, summary, parseLoads, loadSeries, surfaceStats, weeklyTopGrades, dailyGroups, setsCompletion, testProgress, gradeProgress,
     TRIP_STATUS, PROJECT_STATUS, STYLES, tripDate, tripFirst, tripLast, cleanTrips, tripProgress, tripPhase, daysTo, tripCountdown, nextTrip, groupTrips,
@@ -2004,11 +2023,12 @@ review|other|Attempt review|10|`.split('\n').map(line => {
     return [d ? `${base} · ${d.name}` : base, C.gripText(e)].filter(Boolean).join(' · ');
   }
   function loadHint(ex) {
+    if (ex.load && ex.load.pct == null && Number.isFinite(ex.load.kg)) return ex.load.mode === 'hang' ? C.fmtKg(ex.load.kg) : dec(ex.load.kg) + ' kg';
     if (!ex.load || ex.load.pct == null) return '';
     const cues = ex.interval && ex.interval.cues.length ? ex.interval.cues : [''];
     const m = maxes(), out = [];
     for (const c of cues) {
-      const kg = C.loadKg(ex.load, c, m);
+      const kg = C.planKg(ex.load, c, m);
       if (kg == null) {
         // dire quale valore manca: per le sospensioni serve anche il peso corporeo (nota del 24 nov: "massimale mancante" con l'open hand appena testata)
         const need = [C.loadKey(ex.load, c)].concat(ex.load.mode === 'lift' ? [] : ['bw']).filter(k => m[k] == null || isNaN(m[k]));
@@ -2446,6 +2466,24 @@ review|other|Attempt review|10|`.split('\n').map(line => {
     const pairs = pairsPresent();
     const refs = [['', 'None']].concat(S.testDefs.filter(t => t.key !== 'bw' && !inPair(t.key, pairs)).map(t => [t.key, t.name]), pairs.map(k => [k, C.PAIRS[k] + ' (L/R alternating)']));
     const ref = opts(refs, ld.ref || ''), pct = numInp(ld.pct);
+    // Kg accanto alla %: si calcolano dalla % (e viceversa) quando il massimale c'è; senza massimale si scrivono a mano
+    // e il timer li propone (nota di Leo del 30 nov). Per le prese L/R (due massimali) si mostrano solo, calcolati.
+    const mx = maxes(), kgIn = numInp(null, { placeholder: 'kg' }), kgLine = h('p', { class: 'sub', style: 'margin-top:-4px' });
+    let kgTyped = Number.isFinite(ld.kg) && ld.pct == null;
+    const curLoad = () => { const d = S.testDefs.find(t => t.key === C.refKeys(ref.value)[0]); return { ref: ref.value, mode: d && d.mode === 'hang' ? 'hang' : 'lift', pct: val(pct), kg: kgTyped ? val(kgIn) : undefined }; };
+    const kgSync = from => {
+      const L = curLoad(), pair = !!C.PAIRS[L.ref];
+      kgIn.closest && (kgIn.closest('label') || kgIn).toggleAttribute('hidden', !L.ref || pair);
+      if (!L.ref) { kgLine.textContent = ''; return; }
+      if (pair) { const t = loadHint({ load: { ...L, kg: undefined }, interval: { cues: ['L', 'R'] } }); kgLine.textContent = L.pct != null && t ? 'Load: ' + t : ''; return; }
+      if (from === 'kg') { kgTyped = true; const p = C.pctFor(L, val(kgIn), '', mx); if (p != null) { pct.value = dec(p); kgTyped = false; } }
+      else if (from === 'pct') { kgTyped = false; const k = C.loadKg(L, '', mx); kgIn.value = k == null ? '' : dec(k); }
+      else { const k = C.planKg({ ...ld, ...L, kg: ld.kg }, '', mx); kgIn.value = k == null ? '' : dec(k); }
+      const has = C.loadKg({ ...L, kg: undefined }, '', mx) != null;
+      kgLine.textContent = has ? (L.mode === 'hang' ? 'kg added to body weight, from the % of your max.' : 'kg from the % of your max.')
+        : L.pct != null && !kgTyped ? loadHint({ load: L, interval: null }) + ' — or type the kg.' : 'Max missing: the kg you type here are used by the timer.';
+    };
+    pct.addEventListener('input', () => kgSync('pct')); kgIn.addEventListener('input', () => kgSync('kg')); ref.addEventListener('change', () => kgSync('pct'));
     const isFingers = exSection(e) === 'fingers', gp = e.grip || {};
     const grip = opts([['', '—']].concat(Object.entries(C.GRIPS)), gp.type || ''), edge = numInp(gp.edge, { placeholder: 'mm' }), hands = opts([['', '—'], ['2', 'Two'], ['1', 'One']], gp.hands ? String(gp.hands) : '');
     const workF = field('Work (s)', work), repsF = field('Reps', reps);
@@ -2463,11 +2501,12 @@ review|other|Attempt review|10|`.split('\n').map(line => {
     sides.addEventListener('change', () => { sync(); });
     const sync = () => { minF.hidden = mode.value !== 'none'; durLine.hidden = mode.value === 'none'; showDur(); timer.hidden = mode.value === 'none'; workF.hidden = mode.value !== 'timed'; repsF.hidden = mode.value !== 'reps'; sfNewField.hidden = sfSel.value !== '+new'; swF.hidden = !sides.checked; perSetBox.hidden = sides.checked; };
     const isTest = !!ld.test;
+    queueMicrotask(() => kgSync());
     const ov = openSheet(C.exName(e), [h('p', { class: 'sub' }, isStd ? 'Parameters of this exercise on this day. To change exercise use Replace.' : 'Parameters of this exercise on this day.'),
       isStd ? null : field('Name', name),
       isFingers ? h('div', { class: 'cols3' }, field('Grip', grip), field('Edge (mm)', edge), field('Hands', hands)) : null,
       field('Timer', mode), minF, durLine, timer,
-      isTest ? null : h('div', { class: 'cols' }, field('Load: reference test', ref), field('% of max', pct)),
+      isTest ? null : [h('div', { class: 'cols3' }, field('Load: reference test', ref), field('% of max', pct), field('kg', kgIn)), kgLine],
       e.slot === 'wall' || e.slot === 'warmup' || e.surface ? [field('Climbing surface', sfSel), sfNewField] : null,
       field('Note', note),
       btn('Save', () => {
@@ -2479,7 +2518,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
         if (mode.value === 'none' && !(val(min) > 0)) return toast('Type the minutes.');
         e.interval = mode.value === 'none' ? null : draft();
         if (isFingers) { const g = { type: grip.value || undefined, edge: val(edge) > 0 ? val(edge) : undefined, hands: hands.value ? +hands.value : undefined }; e.grip = Object.values(g).some(v => v != null) ? JSON.parse(JSON.stringify(g)) : undefined; }
-        if (!isTest) { const d = S.testDefs.find(t => t.key === C.refKeys(ref.value)[0]); e.load = ref.value ? { ref: ref.value, mode: d && d.mode === 'hang' ? 'hang' : 'lift', pct: val(pct), test: false } : null; }
+        if (!isTest) { const L = curLoad(); e.load = L.ref ? { ref: L.ref, mode: L.mode, pct: L.pct, test: false, ...(kgTyped && L.kg != null ? { kg: L.kg } : {}) } : null; }
         b.minutes = e.interval ? C.intervalMinutes(e.interval) : Math.round(val(min));
         b.note = note.value.trim().slice(0, 200);
         close();
@@ -2762,7 +2801,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
         cloudOn() ? [btn('Restore from GitHub', cloudRestore, 'sm'), btn('Disconnect', async () => { if (await confirmDlg('Disconnect GitHub? The token is deleted from this device; backups already uploaded stay in the repository.', 'Disconnect')) { S.settings.gh = null; clearTimeout(cloudTimer); save(); render(); } }, 'sm danger')] : null));
   }
   /* ---------- Taccuino: note al volo durante la prova dell'app, con il contesto per poterle riprodurre ---------- */
-  const VERSION = '20261128.2156';
+  const VERSION = '20261130.1802';
   function noteSheet() {
     const text = h('textarea', { class: 'inp', placeholder: 'What is wrong, or what would you like to be different?' });
     const where = P ? 'timer: ' + P.steps[P.idx].name : (location.hash.slice(1) || 'home');
@@ -3246,7 +3285,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
     const last = lastKgs(ex), m = maxes();
     const kgFor = side => {
       if (!withLoad) return undefined;
-      if (ex.load && ex.load.mode === 'hang' && ex.load.pct != null) { const kg = C.loadKg(ex.load, side || '', m); if (kg != null) return kg; }
+      if (ex.load && !ex.load.test) { const c = side && ex.interval ? ex.interval.cues.find(x => C.normSide(x.split(' ')[0]) === side) || side : side || ''; const kg = C.planKg(ex.load, c, m); if (kg != null) return kg; }
       const k = last.find(x => (x.side || null) === side) || last[0];
       return k ? k.kg : 0;
     };
@@ -3359,7 +3398,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
     // Carico e RPE per ogni esercizio di forza: sono lo storico da cui nasce la proposta della volta dopo.
     // Carico: sempre kg in più rispetto al peso corporeo (nota di Leo del 23 nov); due campi se l'esercizio è per lato
     const sided = !!(ex.interval && C.splitCues(ex.interval.cues).sided) || !!(ex.load && C.PAIRS[ex.load.ref]);
-    const plannedKg = side => { if (!ex.load || ex.load.mode !== 'hang' || ex.load.pct == null) return null; const c = (ex.interval && ex.interval.cues.find(x => !side || C.normSide(x.split(' ')[0]) === side)) || ''; return C.loadKg(ex.load, c, m); };
+    const plannedKg = side => { if (!ex.load || ex.load.test) return null; const c = (ex.interval && ex.interval.cues.find(x => !side || C.normSide(x.split(' ')[0]) === side)) || side || ''; return C.planKg(ex.load, c, m); };
     const prevKg = side => { const k = prev && (prev.kgs || []).find(x => (x.side || null) === side); return k ? k.kg : prev ? null : plannedKg(side); };
     const kgInp = side => { const i = numInp(prevKg(side), { placeholder: '0' });
       return h('div', { class: 'kg-in' }, side ? h('span', { class: 'kg-side' }, side) : null, i, h('span', { class: 'kg-u' }, 'kg'),

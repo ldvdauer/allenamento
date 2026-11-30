@@ -218,6 +218,25 @@ review|other|Attempt review|10|`.split('\n').map(line => {
     if (maxes.bw == null || isNaN(maxes.bw)) return null;
     return Math.round(((maxes.bw + max) * load.pct / 100 - maxes.bw) * 2) / 2;
   }
+  /** Kg previsti di un esercizio: calcolati dalla % del massimale quando il massimale c'è, altrimenti i kg scritti a mano
+      nei parametri (`load.kg`). Così il timer li propone già (nota di Leo del 30 nov). */
+  function planKg(load, cue, maxes) {
+    const kg = loadKg(load, cue, maxes);
+    if (kg != null) return kg;
+    return load && Number.isFinite(load.kg) ? load.kg : null;
+  }
+  /** % del massimale che corrisponde a dei kg (inversa di loadKg, arrotondata a 0,1); null se manca un valore. */
+  function pctFor(load, kg, cue, maxes) {
+    if (!load || kg == null || isNaN(kg)) return null;
+    const max = maxes[loadKey(load, cue)];
+    if (max == null || isNaN(max)) return null;
+    const p = load.mode === 'lift' ? (max ? kg / max * 100 : null) : (maxes.bw == null || isNaN(maxes.bw) || !(maxes.bw + max) ? null : (maxes.bw + kg) / (maxes.bw + max) * 100);
+    if (p == null) return null;
+    // la % più "tonda" che dà gli stessi kg (passi di 5, 2,5, 1, 0,5): 4,5 kg → 82,5% invece di 82,8%
+    const want = Math.round(kg * 2) / 2;
+    for (const step of [5, 2.5, 1, 0.5]) { const c = Math.round(p / step) * step; if (loadKg({ ...load, pct: c }, cue, maxes) === want) return c; }
+    return Math.round(p * 10) / 10;
+  }
   /** Ultimo valore registrato per ogni test = massimale corrente. */
   function latestMaxes(tests) {
     const out = {}, when = {};
@@ -988,7 +1007,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
   return {
     CLIMBING, LEGACY_SECTION, slotOf, blockSection, timeBySection, weeklyGroups, describe, leftoverNote, splitCues, fmtRest, PAIRS, refKeys, LEGACY_NAMES, normSide, firstOffset, firstSessionDate, planEnd, planShownStart, inWindow, overlapping, lastSession, startForFirst, recordsOf, lastRecord, nextLoad, TEST_TEMPLATES, testLabel, SECTIONS, LIBRARY, STD, stdVariant, matchStd, exName, GRIPS, gripKey, gripText,
     DAY_TYPES, PERIODS, SLOTS, fmtLoads, GRADES, ROUTE_GRADES, gradeList, GRADE_SCALES, gradeIdx, fmtGrade, DEFAULT_SURFACES, inferSurface, validISO, uid, toISO, fromISO, todayISO, addDays, diffDays, mondayOf,
-    inferLoad, loadKey, loadKg, latestMaxes, fmtKg, cycle, cueAt, intervalMinutes, buildSteps, normInterval, isSided, switchOf, toSeries, sidesToSeries, SWITCH_DEFAULT, sessionDates, deletePlan, relinkLogs, mergeLogs, exKey,
+    inferLoad, loadKey, loadKg, planKg, pctFor, latestMaxes, fmtKg, cycle, cueAt, intervalMinutes, buildSteps, normInterval, isSided, switchOf, toSeries, sidesToSeries, SWITCH_DEFAULT, sessionDates, deletePlan, relinkLogs, mergeLogs, exKey,
     importYaml, exportYaml, parseDuration, parseWeeks, fmtWeeks, testExercise, YAML_REFS, locate, dateOf, sessionMinutes, cloneSession, validState,
     niceRange, scheduled, weeklyStats, summary, parseLoads, loadSeries, surfaceStats, weeklyTopGrades, dailyGroups, setsCompletion, testProgress, gradeProgress,
     TRIP_STATUS, PROJECT_STATUS, STYLES, tripDate, tripFirst, tripLast, cleanTrips, tripProgress, tripPhase, daysTo, tripCountdown, nextTrip, groupTrips,
