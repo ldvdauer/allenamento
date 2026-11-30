@@ -133,6 +133,15 @@ await go('home');
 home = await txt('#view');
 ok(home.includes('Sloper hang') && home.includes('Weighted pull-ups') && !home.includes('Sloper BM2000'), 'Home: la giornata di oggi con i nomi della libreria');
 ok(home.includes('+4.5 kg') && home.includes('L 15 kg · R 18 kg') && home.includes('20.5 kg'), 'kg calcolati dai massimali');
+// parametri: i kg accanto alla % (nota del 30 nov), collegati nei due sensi
+await pg.evaluate(() => [...document.querySelectorAll('#view .blk')].find(e => e.innerText.includes('Sloper hang')).click()); await sleep(150);
+const kgF = () => pg.evaluate(() => { const l = [...document.querySelectorAll('.sheet label')]; const g = t => l.find(x => x.firstChild.textContent === t).querySelector('input').value; return g('% of max') + '|' + g('kg'); });
+const kg0 = await kgF();
+await pg.evaluate(() => { const i = [...document.querySelectorAll('.sheet label')].find(x => x.firstChild.textContent === '% of max').querySelector('input'); i.value = '90'; i.dispatchEvent(new Event('input')); });
+const kg1 = await kgF();
+await pg.evaluate(() => { const i = [...document.querySelectorAll('.sheet label')].find(x => x.firstChild.textContent === 'kg').querySelector('input'); i.value = '4.5'; i.dispatchEvent(new Event('input')); });
+ok(kg0 === '82.5|4.5' && kg1 === '90|11' && (await kgF()) === '82.5|4.5', 'parametri: kg calcolati dalla % e viceversa (' + [kg0, kg1, await kgF()].join(' → ') + ')');
+await pg.evaluate(() => document.querySelectorAll('.overlay').forEach(o => o.remove()));
 await shot('2-home');
 
 // Trascinamento: l'ultimo esercizio del giorno diventa il secondo
@@ -209,6 +218,8 @@ await clickText('Not done', '.sheet');
 // Esercizio per lato: "+ Add set" aggiunge una serie L e una R
 await play('Pinch block'); await sleep(60);
 const pb0 = await pg.$$eval('#p-table .tb-r', r => r.length);
+{ const kgs = await pg.$$eval('#p-table .tb-r', r => r.slice(0, 2).map(x => (x.querySelector('.tb-side') || {}).innerText + (x.querySelector('.stp-in') || {}).value).join());
+  ok(kgs === 'L15,R18', 'timer: i kg previsti per lato sono già nella tabella anche per i carichi sollevati (' + kgs + ')'); }
 // fasi: L → cambio lato (10 s) → R → recupero della serie; il conteggio è per serie
 const phase = async () => `${await txt('#p-ph')}|${(await txt('#p-cue')).split(' · ')[0]}|${await txt('#p-round')}`;
 await adv(10500); const ph1 = await phase(); await adv(7500); const ph2 = await phase(); ok((await txt('#p-next')).startsWith('Up next: right · 7 s work (1/'), 'durante il cambio lato: Up next lavoro a destra (' + await txt('#p-next') + ')');

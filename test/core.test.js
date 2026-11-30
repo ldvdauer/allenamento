@@ -791,3 +791,17 @@ test('libreria: nomi senza parentesi', () => {
   assert.ok(!C.LIBRARY.some(x => /[()]/.test(x.name)), C.LIBRARY.filter(x => /[()]/.test(x.name)).map(x => x.name).join());
   assert.deepEqual(['Flys (compression)', 'Front lever (progression)', 'One-arm pull-up (progression)', 'Croci (compressione)'].map(n => C.matchStd(n)), ['fly', 'front-lever', 'one-arm-pull', 'fly']);
 });
+
+test('kg previsti: dalla % o scritti a mano; % dai kg', () => {
+  const m = { bw: 70, oh: 20, pinch: 40 };
+  const oh = { ref: 'oh', mode: 'hang', pct: 82.5 };
+  assert.equal(C.planKg(oh, '', m), 4.5);
+  assert.equal(C.planKg({ ...oh, kg: 9 }, '', m), 4.5, 'con il massimale vince la %');
+  assert.equal(C.planKg({ ...oh, kg: 9 }, '', { oh: 20 }), 9, 'senza peso corporeo: i kg scritti');
+  assert.equal(C.planKg({ ref: 'oh', mode: 'hang', pct: null, kg: 7 }, '', m), 7);
+  assert.equal(C.planKg(oh, '', {}), null);
+  assert.equal(C.pctFor(oh, 4.5, '', m), 82.5);
+  assert.equal(C.pctFor(oh, 11, '', m), 90);
+  assert.equal(C.pctFor({ ref: 'oh', mode: 'lift' }, 15, '', m), 75);
+  assert.equal(C.pctFor(oh, 4.5, '', { oh: 20 }), null);
+});
