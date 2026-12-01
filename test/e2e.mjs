@@ -474,6 +474,12 @@ ok(/in total/.test(await pg.evaluate(() => document.querySelectorAll('#view .viz
 await pg.evaluate(() => { const s = document.querySelector('#view .an-sel select'); s.value = 'days'; s.dispatchEvent(new Event('change', { bubbles: true })); });
 await sleep(100);
 ok((await txt('#view')).includes('days / week'), 'Analisi: metrica giorni di allenamento');
+// periodo All: dalla prima registrazione a oggi, senza confronto con un periodo precedente
+await pg.evaluate(() => { const s = document.querySelectorAll('#view .an-sel select')[1]; s.value = '0'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(100);
+await pg.evaluate(() => { const s = document.querySelector('#view .an-sel select'); s.value = 'time'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(100);
+{ const v = await txt('#view'), first = await pg.evaluate(() => __app.state.logs.map(l => l.date).sort()[0]);
+  ok(await pg.evaluate(() => [...document.querySelectorAll('#view .an-sel select')[1].options].some(o => o.text === 'All' && o.selected)) && v.includes('45min') && !/vs the previous/.test(v) && (await pg.$$('#view .viz')).length >= 2, 'Analisi: periodo All (dalla prima registrazione, ' + first + ')'); }
+await pg.evaluate(() => { const s = document.querySelectorAll('#view .an-sel select')[1]; s.value = '30'; s.dispatchEvent(new Event('change', { bubbles: true })); });
 ok(!(await txt('#view')).includes('Average exercise RPE') && !(await txt('#view')).includes('feeling'), 'Analisi: niente RPE medio né sensazione del giorno');
 // Toccando un esercizio registrato: "Edit log" e "Delete log"; cancellare la registrazione lascia l'esercizio nella giornata
 await go('home');
