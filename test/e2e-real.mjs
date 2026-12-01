@@ -54,6 +54,11 @@ await go(pg, 'home'); const hv = await view(pg);
 console.log('    reimport:', JSON.stringify(after), '· card in Home:', (hv.match(/Done|Training/g) || []).length);
 ok(after.orphans === 0 && await logs(pg) === logs0 && await homeDone(pg) && (hv.match(/Overhead press/g) || []).length === 1, 'reimportato: nessuna registrazione persa, una sola giornata oggi (quella registrata), il programma riparte da domani');
 await go(pg, 'calendar-2026-11-25'); ok(!(await view(pg)).includes('Rest day'), 'domani: la giornata del programma reimportato');
+// Analytics con i dati reali (c'è il Progress dei gradi), in tutti i periodi: niente errori (bug del 1 dic con All)
+for (const per of ['7', '30', '90', '365', '0']) {
+  await go(pg, 'analytics'); await pg.evaluate(p => { const s = document.querySelectorAll('#view .an-sel select')[1]; s.value = p; s.dispatchEvent(new Event('change', { bubbles: true })); }, per); await sleep(150);
+  const v = await view(pg); ok(!/before initialization|is not defined|Something went wrong/i.test(v) && v.includes('Progress'), 'Analytics ' + (per === '0' ? 'All' : per + ' giorni') + ': si vede, con Progress');
+}
 await pg.close();
 
 // 2) Eliminazione fatta con la versione vecchia (log senza giornata): recupero da "Restore / import file" → "Add what is missing"

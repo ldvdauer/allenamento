@@ -1047,12 +1047,12 @@
   function viewAnalytics() {
     // I conti partono dalla prima registrazione: prima l'app non c'era, non è un periodo senza allenamento
     const t = C.todayISO(), first = S.logs.reduce((m, l) => (l.date < m ? l.date : m), t);
-    const all = !anDays, P = all ? C.diffDays(t, first) + 1 : anDays, prevFromFull = C.addDays(t, -(2 * P - 1)); // All: tutto, senza confronto
+    const isAll = !anDays, P = isAll ? C.diffDays(t, first) + 1 : anDays, prevFromFull = C.addDays(t, -(2 * P - 1)); // All: tutto, senza confronto
     const from = C.addDays(t, -(P - 1)) < first ? first : C.addDays(t, -(P - 1)), days = C.diffDays(t, from) + 1;
-    const prevFrom = C.addDays(t, -(2 * P - 1)), prevTo = C.addDays(t, -P), hasPrev = !all && first <= prevFromFull; // confronto solo con un periodo precedente intero
+    const prevFrom = C.addDays(t, -(2 * P - 1)), prevTo = C.addDays(t, -P), hasPrev = !isAll && first <= prevFromFull; // confronto solo con un periodo precedente intero
     const sched = S.plans.flatMap(p => C.scheduled(p, [])).concat(C.scheduled(null, S.extras));
     const sum = C.summary(S.logs, sched, from, t, t), prev = C.summary(S.logs, sched, prevFrom, prevTo, t);
-    const cat = C.timeBySection(S.logs, from, t), weekly = all ? days > 31 : P > 30;
+    const cat = C.timeBySection(S.logs, from, t), weekly = isAll ? days > 31 : P > 30;
     const metric = opts([['time', 'Training time'], ['days', 'Training days']], anMetric, { onchange: e => { anMetric = e.target.value; render(); } });
     const period = opts(PERIODS.map(([k, l]) => [String(k), l]), String(anDays), { onchange: e => { anDays = +e.target.value; render(); } });
     const out = [anHead('analytics')];
@@ -1102,7 +1102,7 @@
     const grades = C.gradeProgress(S.logs, from, t, prevFrom);
     for (const g of grades) {
       const route = isRoute(g.surface), list = C.gradeList(route); // ogni superficie nella sua scala: lead in francese, separata dal boulder
-      const chFrom = C.addDays(t, -7 * 11), tg = C.weeklyTopGrades(S.logs, all || P > 77 ? from : chFrom, t), vals = tg.series[g.surface] || [];
+      const chFrom = C.addDays(t, -7 * 11), tg = C.weeklyTopGrades(S.logs, isAll || P > 77 ? from : chFrom, t), vals = tg.series[g.surface] || [];
       const all = vals.filter(v => v != null), lo = Math.max(0, Math.min(...all, g.top ?? 99) - 1), hi = Math.min(list.length - 1, Math.max(...all, g.top ?? 0) + 1), step = Math.max(1, Math.ceil((hi - lo) / 4));
       const domain = { min: lo, max: lo + step * Math.ceil((hi - lo) / step), step }, fmtGr = v => (list[Math.round(v)] ? fmtG(list[Math.round(v)]) : '');
       prog.push(h('div', { class: 'prog-r', onclick: () => all.length ? openSheet(surfName(g.surface), [h('p', { class: 'sub' }, 'Top grade sent each week.'),
