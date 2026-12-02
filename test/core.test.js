@@ -330,7 +330,7 @@ test('libreria standard: voci valide, versioni e abbinamento dei nomi', () => {
   assert.equal(C.stdVariant('nonesiste'), null);
   const cases = { 'Limit Karma': 'limit', 'Limit MoonBoard': 'limit', 'Limit sloper/compressione': 'limit', 'Compressione su sloper': 'technique', 'Tallone su strapiombo': 'technique',
     'Open hand 20 mm 7"': 'max-hang', 'Half-crimp 20 mm 7"': 'max-hang', 'Sloper BM2000 7"': 'sloper-hang', 'Pinch block 7"': 'pinch-lift', 'TEST open hand 20 mm 7"': 'test',
-    'Trazioni zavorrate': 'weighted-pullup', 'KB press 1 braccio': 'press', 'Croci isometriche': 'iso-fly', 'Croci ai cavi (compressione)': 'fly', 'Push-up zavorrati o dip': 'pushup',
+    'Trazioni zavorrate': 'pullup', 'KB press 1 braccio': 'press', 'Croci isometriche': 'iso-fly', 'Croci ai cavi (compressione)': 'fly', 'Push-up zavorrati o dip': 'pushup',
     'Karma a Bleau': 'outdoor', 'Mobilità anche': 'hips', 'Riscaldamento': null, 'Falesia: vie di resistenza': 'outdoor-routes', 'Lead outdoor': 'outdoor-routes', 'Set tecnici al flash': 'flash', 'Technical Triples': 'flash', 'Leg raise alla sbarra': 'leg-raise', 'Croci agli anelli': 'fly', 'Pallof press': 'pallof', 'Qualcosa di mio': null };
   for (const [name, std] of Object.entries(cases)) assert.equal(C.matchStd(name), std, name);
   assert.equal(imported().exercises.find(e => /^Limit/.test(e.name)).std, 'limit');
@@ -414,7 +414,7 @@ test('categorie per qualità: libreria, tempo per categoria, volume settimanale'
   assert.equal(C.SECTIONS.warmup, undefined);
   assert.equal(C.STD['warmup-wall'], undefined);
   assert.deepEqual(Object.keys(C.SECTIONS), ['fingers', 'strength', 'powerEndurance', 'endurance', 'technique', 'conditioning', 'mobility', 'other']);
-  for (const [k, sec] of [['max-hang', 'fingers'], ['pinch-lift', 'fingers'], ['warmup-fingers', 'fingers'], ['wrist-curl', 'conditioning'], ['weighted-pullup', 'conditioning'], ['ab-wheel', 'conditioning'],
+  for (const [k, sec] of [['max-hang', 'fingers'], ['pinch-lift', 'fingers'], ['warmup-fingers', 'fingers'], ['wrist-curl', 'conditioning'], ['pullup', 'conditioning'], ['ab-wheel', 'conditioning'],
     ['limit', 'strength'], ['campus', 'strength'], ['outdoor', 'strength'], ['flash', 'powerEndurance'], ['volume', 'powerEndurance'], ['four-by-four', 'powerEndurance'],
     ['circuit', 'endurance'], ['outdoor-routes', 'endurance'], ['technique', 'technique'], ['butterfly', 'mobility'], ['visualize', 'other']])
     assert.equal(C.STD[k].section, sec, k);
@@ -804,4 +804,18 @@ test('kg previsti: dalla % o scritti a mano; % dai kg', () => {
   assert.equal(C.pctFor(oh, 11, '', m), 90);
   assert.equal(C.pctFor({ ref: 'oh', mode: 'lift' }, 15, '', m), 75);
   assert.equal(C.pctFor(oh, 4.5, '', { oh: 20 }), null);
+});
+
+test('Pull-ups: un solo esercizio (weighted = carico), Scapular pull-ups separato; migrazione v21', () => {
+  assert.ok(!C.STD['weighted-pullup'] && C.STD.pullup.name === 'Pull-ups' && C.STD['scapular-pull'].name === 'Scapular pull-ups');
+  assert.deepEqual(['Weighted pull-ups', 'Pull-ups', 'Trazioni zavorrate', 'Scapular pull-up'].map(n => C.matchStd(n)), ['pullup', 'pullup', 'pullup', 'scapular-pull']);
+  const state = { exercises: { w: { id: 'w', std: 'weighted-pullup', name: 'Weighted pull-ups', load: { ref: 'pull', mode: 'hang', pct: 80 } }, s: { id: 's', std: 'pullup', name: 'Scapular pull-up', load: null } },
+    plans: [{ id: 'P', startDate: '2026-11-30', weeks: [[{ sessions: [{ id: 'd1', blocks: [{ id: 'b1', exId: 'w' }, { id: 'b2', exId: 's' }] }] }, { sessions: [] }, { sessions: [] }, { sessions: [] }, { sessions: [] }, { sessions: [] }, { sessions: [] }]] }],
+    extras: [], logs: [{ id: 'L', date: '2026-11-30', sid: 'd1', blocks: [{ bid: 'b1', key: 'weighted-pullup|pull', name: 'Weighted pull-ups', kgs: [{ kg: 16 }] }, { bid: 'b2', key: 'pullup|', name: 'Pull-ups' }] }, { id: 'O', date: '2026-10-01', sid: 'x', blocks: [{ bid: 'zz', key: 'weighted-pullup|pull', name: 'Weighted pull-ups' }] }] };
+  C.pullupsMerge(state);
+  assert.deepEqual([state.exercises.w.std, state.exercises.s.std], ['pullup', 'scapular-pull']);
+  assert.deepEqual(state.exercises.w.load, { ref: 'pull', mode: 'hang', pct: 80 }, 'il carico resta: weighted è un attributo');
+  assert.deepEqual(state.logs[0].blocks.map(b => b.key + '/' + b.name), ['pullup|pull/Pull-ups', 'scapular-pull|/Scapular pull-ups']);
+  assert.deepEqual(state.logs[0].blocks[0].kgs, [{ kg: 16 }]);
+  assert.equal(state.logs[1].blocks[0].key, 'pullup|pull', 'anche i log senza giornata seguono la chiave');
 });

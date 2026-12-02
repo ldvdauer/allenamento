@@ -14,7 +14,7 @@
 
   /* ---------- Stato e persistenza ---------- */
   // Primo avvio: nessun piano precaricato, ogni utente importa o crea i propri.
-  const fresh = () => migrate({ v: 20, plans: [], activePlan: null, exercises: {}, logs: [], tests: [] });
+  const fresh = () => migrate({ v: 21, plans: [], activePlan: null, exercises: {}, logs: [], tests: [] });
   /** I test da cui dipendono i kg degli esercizi (e il peso corporeo) devono esistere nella sezione Test. */
   function ensureTests(s) {
     const need = new Set(['bw'].concat(Object.values(s.exercises).filter(e => e.load).flatMap(e => C.refKeys(e.load.ref))));
@@ -184,7 +184,8 @@
     // v20: anche le superfici predefinite senza parentesi (Gym, Rock, Indoor-Lead, Outdoor-Lead), solo se non rinominate dall'utente
     if (fromV < 20) for (const x of s.surfaces) { const d = C.DEFAULT_SURFACES.find(y => y.key === x.key); if (d && C.LEGACY_NAMES[x.name] === d.name) x.name = d.name; }
     if (fromV < 20) for (const e of Object.values(s.exercises)) if (e.std && C.STD[e.std] && / \(/.test(e.name || '') && C.LEGACY_NAMES[e.name]) e.name = C.LEGACY_NAMES[e.name];
-    s.v = 20;
+    if (fromV < 21) C.pullupsMerge(s);
+    s.v = 21;
     return s;
   }
   let rescued = false;
