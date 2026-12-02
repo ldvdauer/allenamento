@@ -1651,7 +1651,10 @@
     // Parametri dell'esercizio (lato, presa, tacca, mani, % del massimale); la nota del giorno sotto, più piccola
     $('p-cue').textContent = [st.cue, C.gripText(ex), ex && ex.load && ex.load.pct != null && !ex.load.test ? ex.load.pct + '% max' : ''].filter(Boolean).join(' · ');
     $('p-note').textContent = P.b.note || '';
-    const kg = ex && st.kind !== 'free' ? C.loadKg(ex.load, st.cue, maxes()) : null;
+    // kg in grande: quelli della riga della tabella (modificabili lì), altrimenti i previsti dai parametri — % del
+    // massimale o kg scritti a mano (nota di Leo del 2 dic: i kg scritti nei parametri non comparivano)
+    const row = P.rows && st.row != null ? P.rows[st.row] : null;
+    const kg = !ex || st.kind === 'free' || !ex.load || ex.load.test ? null : row && row.kg != null ? row.kg : C.planKg(ex.load, st.cue, maxes());
     $('p-kg').textContent = kg == null ? '' : (ex.load.mode === 'hang' ? C.fmtKg(kg) : dec(kg) + ' kg');
     $('p-next').textContent = 'Up next: ' + upNext(nx, ex);
     $('p-done').textContent = isAuto(st) ? 'Skip' : 'Done';
@@ -1711,7 +1714,7 @@
     const withKg = !climb && P.rows.some(x => x.kg !== undefined), withReps = !climb && P.rows.some(x => x.plan != null);
     const head = climb
       ? h('div', { class: 'tb-h' }, h('span', {}, route ? 'Route' : 'Climb'), h('span', { class: 'grow' }), opts(surfOpts(), P.surface, { onchange: e => { P.surface = e.target.value; drawTable(); } }))
-      : h('div', { class: 'tb-h' }, h('span', {}, 'Set'), withReps ? h('span', { class: 'c-reps' }, 'Reps') : null, withKg ? h('span', { class: 'c-kg' }, 'kg over body weight') : null);
+      : h('div', { class: 'tb-h' }, h('span', {}, 'Set'), withReps ? h('span', { class: 'c-reps' }, 'Reps') : null, withKg ? h('span', { class: 'c-kg' }, ex.load && ex.load.mode !== 'hang' ? 'kg' : 'kg over body weight') : null);
     const rows = P.rows.map((x, i) => {
       const set = (k, v) => { x[k] = v; drawTable(); };
       let cells;
@@ -1721,7 +1724,7 @@
         cells = [stepper(x.grade, g => (g ? fmtG(g) : '—'), d => set('grade', list[Math.max(0, Math.min(list.length - 1, gi < 0 ? start() : gi + d))]))];
       } else {
         const kgIn = x.kg === undefined ? null : numInp(x.kg, { class: 'stp-in', 'aria-label': 'kg' });
-        if (kgIn) ['input', 'change'].forEach(t => kgIn.addEventListener(t, () => { const v = val(kgIn); x.kg = v == null ? 0 : v; })); // subito: un ridisegno non perde quello che si sta scrivendo
+        if (kgIn) ['input', 'change'].forEach(t => kgIn.addEventListener(t, () => { const v = val(kgIn); x.kg = v == null ? 0 : v; const st = P.steps[P.idx]; if (st && st.row === i && $('p-kg').textContent) { const e = S.exercises[P.b.exId]; $('p-kg').textContent = e && e.load && e.load.mode !== 'hang' ? dec(x.kg) + ' kg' : C.fmtKg(x.kg); } })); // subito: un ridisegno non perde quello che si sta scrivendo
         cells = [x.plan != null ? stepper(x.reps, v => String(v), d => set('reps', Math.max(0, (x.reps || 0) + d))) : null,
           kgIn ? stepper(x.kg, null, d => set('kg', Math.round(((x.kg || 0) + d) * 2) / 2), kgIn) : null];
       }
