@@ -186,6 +186,10 @@ await shot('5b-timer-tabella');
 // nota 24 nov: si scrive sopra al valore (niente "016"), e "+ Add set" aggiunge una serie vera al timer
 await pg.click('#p-table .stp-in'); await sleep(30); await pg.keyboard.type('6');
 ok(await pg.$eval('#p-table .stp-in', e => e.value) === '6', 'campo numerico: al tocco si scrive sopra (' + await pg.$eval('#p-table .stp-in', e => e.value) + ')');
+// i kg in grande seguono la riga della tabella (nota del 2 dic)
+{ const r2 = (await pg.$$('#p-table .stp-in'))[1]; await r2.click(); await pg.keyboard.type('7'); }
+for (let i = 0; i < 6 && (await txt('#p-ph')) !== 'WORK'; i++) await pg.click('#p-done');
+ok((await txt('#p-kg')) === '+7 kg', 'timer: i kg in grande sono quelli della serie in corso (' + await txt('#p-kg') + ')');
 await pg.evaluate(() => [...document.querySelectorAll('#p-table .linkbtn')].find(b => b.innerText === '+ Add set').click());
 ok(await pg.$$eval('#p-table .tb-r', r => r.length) === 5 && (await txt('#p-round')).includes('of 5'), '+ Add set: 5 righe e il timer conta 5 serie (' + await txt('#p-round') + ')');
 const geo = await pg.evaluate(() => { const r = id => { const b = document.getElementById(id).getBoundingClientRect(); return { top: b.top, bottom: b.bottom }; }; return { done: r('p-done'), back: r('p-back'), tbl: r('p-table'), quit: r('p-quit'), vh: innerHeight }; });
@@ -195,12 +199,12 @@ let doneSteps = 0;
 for (let i = 0; i < 30 && !(await pg.$eval('#player', e => e.hidden)); i++) { if ((await txt('#p-ph')) === 'WORK') { await adv(7500); doneSteps++; } else await pg.click('#p-done'); }
 ok(doneSteps === 4, 'la serie aggiunta si esegue davvero col timer (' + doneSteps + ' serie a tempo dopo la prima)');
 for (let i = 0; i < 20 && !(await pg.$eval('#player', e => e.hidden)); i++) await pg.click('#p-done'); // salta le altre serie
-ok((await txt('.sheet .sum')) === '5/5 sets · +6 kg', 'conferma breve: 5 serie su 5 con la serie aggiunta, +6 kg (' + await txt('.sheet .sum') + ')');
+ok((await txt('.sheet .sum')) === '5/5 sets · +7 kg', 'conferma breve: 5 serie su 5 con la serie aggiunta, +7 kg (' + await txt('.sheet .sum') + ')');
 ok(!(await txt('.sheet')).includes('Sets done') && !(await txt('.sheet')).includes('Added load'), 'conferma breve: niente campi già compilati nella tabella');
 await pg.evaluate(() => { const i = [...document.querySelectorAll('.sheet label')].find(l => l.innerText.startsWith('Exercise RPE')).querySelector('input'); i.value = '7'; });
 await clickText('Save', '.sheet');
 const saved = await pg.evaluate(() => { const st = JSON.parse(localStorage.getItem('allenamento.v1')); const l = st.logs.find(x => (x.blocks || []).some(b => /Sloper/.test(b.label || b.key))); const b = l.blocks.find(b => /Sloper/i.test(b.label || b.key)); return { sets: b.sets, rows: (b.rows || []).length, kgs: b.kgs }; });
-ok(saved.rows === 5 && JSON.stringify(saved.sets).includes('5') && saved.kgs[0].kg === 6, 'registrazione: 5 righe, serie 5/5 e 6 kg salvati (' + JSON.stringify(saved) + ')');
+ok(saved.rows === 5 && JSON.stringify(saved.sets).includes('5') && saved.kgs[0].kg === 7, 'registrazione: 5 righe, serie 5/5 e 7 kg salvati (' + JSON.stringify(saved) + ')');
 
 // Esercizio a ripetizioni: il timer mostra quante farne, non il tempo
 await play('Wrist curl'); await sleep(60);
@@ -303,7 +307,7 @@ await logRow('Limit bouldering'); await sleep(80);
 await clickText('Delete this log', '.sheet'); await sleep(50); await clickText('Delete', '.sheet'); await sleep(80);
 ok(await pg.evaluate(b => { const l = __app.state.logs.find(x => x.date === '2026-11-25'); return l.blocks.length === b.n - 1 && l.minutes === b.m - 6 && !l.climbs.length; }, before2), 'registrazione eliminata: esercizio, minuti e arrampicata tolti dalla giornata');
 const sloperLog = await pg.evaluate(() => { const row = [...document.querySelectorAll('#view .blk')].find(b => b.querySelector('.n').innerText.includes('Sloper hang')); const x = row && row.querySelector('.logged'); return x ? { t: x.innerText, short: x.classList.contains('short') } : null; });
-ok(sloperLog && sloperLog.t.includes('+6 kg') && sloperLog.t.includes('5/5 sets') && !sloperLog.short, 'registrazione sotto il suo esercizio: carico e serie (con quella aggiunta), non evidenziata se completa (' + JSON.stringify(sloperLog) + ')');
+ok(sloperLog && sloperLog.t.includes('+7 kg') && sloperLog.t.includes('5/5 sets') && !sloperLog.short, 'registrazione sotto il suo esercizio: carico e serie (con quella aggiunta), non evidenziata se completa (' + JSON.stringify(sloperLog) + ')');
 ok(!diary.includes('Logged exercises') && !diary.includes('Without a planned day'), 'calendario: niente elenco separato delle registrazioni');
 await shot('7-diario', true);
 await go('home'); ok(/\d+ of \d+ done/.test(await txt('#view')), 'Home: giornata con gli esercizi fatti contati');
@@ -444,7 +448,7 @@ ok(rep.until === '2026-11-25' && rep.from === '2026-11-26' && rep.n === nPlansOv
 await go('calendar-2026-11-27');
 ok((await pg.$$eval('#view .card', c => c.filter(x => /min|Done/.test(x.innerText) && x.querySelector('.blk')).length)) <= 1, 'dopo Replace: una sola giornata per giorno');
 await go('calendar-2026-11-25');
-ok((await txt('#view')).includes('Sloper hang: +6 kg'), 'le registrazioni di oggi restano visibili');
+ok((await txt('#view')).includes('Sloper hang: +7 kg'), 'le registrazioni di oggi restano visibili');
 // Ripristino e prova di "Start after it ends"
 await pg.evaluate(id => { const st = __app.state; st.plans = st.plans.filter((p, i) => i < st.plans.length - 1); delete st.plans.find(p => p.id === id).shownUntil; }, oldId);
 await importOv('2026-11-20');
