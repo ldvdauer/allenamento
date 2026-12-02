@@ -213,7 +213,11 @@ ok(/^Up next: \d+ (min|s).* rest between sets$/.test(await txt('#p-next')), 'Up 
 const wc = await pg.evaluate(() => ({ rows: document.querySelectorAll('#p-table .tb-r').length, reps: [...document.querySelectorAll('#p-table .tb-r')][0].querySelector('.stp-v').innerText, head: document.querySelector('#p-table .tb-h').innerText }));
 ok(wc.rows >= 2 && wc.reps === '6' && wc.head.includes('Reps'), 'a ripetizioni: righe con le ripetizioni modificabili (' + JSON.stringify(wc) + ')');
 await pg.evaluate(() => [...document.querySelectorAll('#p-table .tb-r')][0].querySelectorAll('.stp-b')[0].click());
-ok(await pg.evaluate(() => [...document.querySelectorAll('#p-table .tb-r')][0].querySelector('.stp-v').innerText) === '5', '− sulle ripetizioni');
+{ const reps = await pg.evaluate(() => [...document.querySelectorAll('#p-table .tb-r')].map(r => r.querySelector('.stp-v').innerText).join());
+  ok(reps.startsWith('5,5') && (await txt('#p-clock')) === '5', '− sulle ripetizioni: vale anche per le serie dopo e il numero grande dice 5 (' + reps + ')'); }
+await pg.evaluate(() => [...document.querySelectorAll('#p-table .tb-r')][1].querySelectorAll('.stp-b')[1].click());
+{ const reps = await pg.evaluate(() => [...document.querySelectorAll('#p-table .tb-r')].map(r => r.querySelector('.stp-v').innerText).join());
+  ok(reps.startsWith('5,6') && (await txt('#p-clock')) === '5', '+ sulla seconda serie: cambia da lì in poi, la prima resta 5 (' + reps + ')'); }
 await pg.click('#p-quit');
 ok((await txt('.sheet')).includes('Exercise complete') && (await txt('.sheet')).includes('0/'), 'a ripetizioni: conferma breve');
 { const mv = await pg.evaluate(() => [...document.querySelectorAll('.sheet label')].find(l => l.innerText.startsWith('Minutes')).querySelector('input').value);
