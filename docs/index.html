@@ -335,7 +335,7 @@ h2 .cnt{color:var(--mu);font-weight:400;font-size:.85em}
     { key: 'liftL', name: 'Max lift L', unit: 'kg', mode: 'lift', edge: 20, seconds: 7, hands: 1 },
     { key: 'liftR', name: 'Max lift R', unit: 'kg', mode: 'lift', edge: 20, seconds: 7, hands: 1 },
     { key: 'wrist', name: 'Wrist curl', unit: 'kg', mode: 'lift', reps: 6 },
-    { key: 'pull', name: 'Weighted pull-up', unit: 'kg', mode: 'hang', reps: 2 },
+    { key: 'pull', name: 'Pull-up max', unit: 'kg', mode: 'hang', reps: 2 },
     { key: 'onearm', name: 'One-arm hang', unit: 's', mode: 'value', edge: 22, hands: 1 },
   ];
   /** Parametri di un test in una riga: "20 mm · 7" · zavorra". */
@@ -364,8 +364,8 @@ block-lift|fingers|Max lift|13|t:3/7/120=L~R
 density-hang|fingers|Long hangs|9|t:4/30/120
 wrist-curl|conditioning|Wrist curl|7|r:3/6/120
 finger-ext|conditioning|Finger extensors|4|r:2/15/45
-weighted-pullup|conditioning|Weighted pull-ups|9|r:3/4/180
 pullup|conditioning|Pull-ups|7|r:3/6/120
+scapular-pull|conditioning|Scapular pull-ups|4|r:2/6/90
 one-arm-pull|conditioning|One-arm pull-up|14|r:3/2/150=L~R
 lockoff|conditioning|Lock-offs|9|t:3/7/90=L~R
 row|conditioning|Rows|6|r:3/8/90
@@ -432,12 +432,12 @@ review|other|Attempt review|10|`.split('\n').map(line => {
   // Riconduce un nome libero (es. da un programma importato) all'esercizio standard. L'ordine conta: le regole più specifiche prima.
   const STD_RULES = [[/^test\b/i, 'test'], [/limit|progett|\bproject/i, 'limit'], [/flash|\btriples?\b|triplett/i, 'flash'], [/pallof/i, 'pallof'], [/tallone|ristabilimento|compressione su|tecnic|movimento isolato|techni|isolated move|heel hook|mantle/i, 'technique'],
     [/falesia|\blead\b|\bvie\b|\broutes?\b|sport climb/i, 'outdoor-routes'], [/a bleau|roccia|outdoor|\brock\b/i, 'outdoor'], [/attivazione dita|finger activation/i, 'warmup-fingers'], [/attivazione|activation/i, 'activation'], [/open hand|half.?crimp|max hang/i, 'max-hang'], [/repeater/i, 'repeaters'],
-    [/sloper/i, 'sloper-hang'], [/pinch/i, 'pinch-lift'], [/\blift\b/i, 'block-lift'], [/polso|wrist/i, 'wrist-curl'], [/trazion\w* zavorr|weighted pull/i, 'weighted-pullup'], [/trazion|pull.?up/i, 'pullup'], [/bloccagg|lock.?off/i, 'lockoff'],
+    [/sloper/i, 'sloper-hang'], [/pinch/i, 'pinch-lift'], [/\blift\b/i, 'block-lift'], [/polso|wrist/i, 'wrist-curl'], [/scapol|scapular/i, 'scapular-pull'], [/trazion|pull.?up/i, 'pullup'], [/bloccagg|lock.?off/i, 'lockoff'],
     [/campus/i, 'campus'], [/\bpress\b/i, 'press'], [/extrarot|external rot/i, 'ext-rot'], [/croci isometr|isometric fl/i, 'iso-fly'], [/croci|\bfl(y|ys|ies)\b/i, 'fly'], [/nordic/i, 'nordic'], [/hollow/i, 'hollow'], [/ab wheel/i, 'ab-wheel'], [/leg.?raise/i, 'leg-raise'],
     [/pallof/i, 'pallof'], [/push.?up/i, 'pushup'], [/\bdips?\b/i, 'dip'], [/pistol/i, 'pistol'], [/\bsquat/i, 'squat'], [/plank/i, 'plank'], [/front lever/i, 'front-lever'], [/mobilit.* anche|hip mobility/i, 'hips'], [/mobilit.* spall|shoulder mobility/i, 'shoulders'], [/butterfly|farfalla/i, 'butterfly'], [/side.?split|spaccata laterale|straddle/i, 'side-split'], [/\bfrog\b|\brana\b/i, 'frog'], [/(biceps|bicipit).*(stretch|allungament)|(stretch|allungament).*(biceps|bicipit)/i, 'biceps-stretch'], [/mobilit|stretch/i, 'stretch'],
     [/board|benchmark/i, 'board'], [/volume/i, 'volume'], [/4 ?x ?4/i, 'four-by-four'], [/circuit/i, 'circuit']];
   /* Nomi italiani delle versioni precedenti → nome attuale: servono per aggiornare i dati salvati e per riconoscere i programmi scritti in italiano. */
-  const LEGACY_NAMES = {"Peso corporeo": "Body weight", "Pinch block SX": "Pinch block L", "Pinch block DX": "Pinch block R", "Max lift SX": "Max lift L", "Max lift DX": "Max lift R", "Trazione zavorrata": "Weighted pull-up", "Indoor (palestra)": "Gym", "Outdoor (roccia)": "Rock", "Indoor (gym)": "Gym", "Outdoor (rock)": "Rock", "Lead (gym)": "Indoor-Lead", "Lead (rock)": "Outdoor-Lead", "Riscaldamento generale": "General warm-up", "Riscaldamento sul muro": "Wall warm-up", "Attivazione dita": "Finger activation", "Attivazione spalle con elastico": "Shoulder activation with band", "Tacca minima": "Minimum edge", "Sospensione a un braccio": "One-arm hang", "Sospensione su sloper": "Sloper hang", "Sospensioni lunghe": "Long hangs", "Flessione polso": "Wrist curl", "Estensori delle dita": "Finger extensors", "Trazioni zavorrate": "Weighted pull-ups", "Trazioni": "Pull-ups", "Trazione a un braccio (progressione)": "One-arm pull-up", "One-arm pull-up (progression)": "One-arm pull-up", "Bloccaggi": "Lock-offs", "Rematore": "Rows", "Push-up o dip": "Dips", "Push-ups or dips": "Dips", "Press sopra la testa": "Overhead press", "Extrarotazioni": "External rotations", "Croci (compressione)": "Flys", "Flys (compression)": "Flys", "Croci isometriche": "Isometric flys", "Stacco": "Deadlift", "Squat o pistol": "Squat", "Squat or pistol": "Squat", "Leg raise alla sbarra": "Hanging leg raise", "Front lever (progressione)": "Front lever", "Front lever (progression)": "Front lever", "Progetto": "Project", "Set al flash": "Flash set", "Tecnica: movimento isolato": "Technique: isolated move", "Circuiti di resistenza": "Endurance circuits", "Roccia": "Rock", "Sessione di attivazione": "Activation session", "Mobilità anche": "Hip mobility", "Mobilità spalle": "Shoulder mobility", "Stretching generale": "General stretching", "Defaticamento": "Cool-down", "Visualizzazione del progetto": "Project visualisation", "Analisi dei tentativi": "Attempt review", "Outdoor routes": "Lead climbing"};
+  const LEGACY_NAMES = {"Peso corporeo": "Body weight", "Pinch block SX": "Pinch block L", "Pinch block DX": "Pinch block R", "Max lift SX": "Max lift L", "Max lift DX": "Max lift R", "Trazione zavorrata": "Pull-up max", "Indoor (palestra)": "Gym", "Outdoor (roccia)": "Rock", "Indoor (gym)": "Gym", "Outdoor (rock)": "Rock", "Lead (gym)": "Indoor-Lead", "Lead (rock)": "Outdoor-Lead", "Riscaldamento generale": "General warm-up", "Riscaldamento sul muro": "Wall warm-up", "Attivazione dita": "Finger activation", "Attivazione spalle con elastico": "Shoulder activation with band", "Tacca minima": "Minimum edge", "Sospensione a un braccio": "One-arm hang", "Sospensione su sloper": "Sloper hang", "Sospensioni lunghe": "Long hangs", "Flessione polso": "Wrist curl", "Estensori delle dita": "Finger extensors", "Trazioni zavorrate": "Pull-ups", "Weighted pull-ups": "Pull-ups", "Weighted pull-up": "Pull-up max", "Trazioni": "Pull-ups", "Trazione a un braccio (progressione)": "One-arm pull-up", "One-arm pull-up (progression)": "One-arm pull-up", "Bloccaggi": "Lock-offs", "Rematore": "Rows", "Push-up o dip": "Dips", "Push-ups or dips": "Dips", "Press sopra la testa": "Overhead press", "Extrarotazioni": "External rotations", "Croci (compressione)": "Flys", "Flys (compression)": "Flys", "Croci isometriche": "Isometric flys", "Stacco": "Deadlift", "Squat o pistol": "Squat", "Squat or pistol": "Squat", "Leg raise alla sbarra": "Hanging leg raise", "Front lever (progressione)": "Front lever", "Front lever (progression)": "Front lever", "Progetto": "Project", "Set al flash": "Flash set", "Tecnica: movimento isolato": "Technique: isolated move", "Circuiti di resistenza": "Endurance circuits", "Roccia": "Rock", "Sessione di attivazione": "Activation session", "Mobilità anche": "Hip mobility", "Mobilità spalle": "Shoulder mobility", "Stretching generale": "General stretching", "Defaticamento": "Cool-down", "Visualizzazione del progetto": "Project visualisation", "Analisi dei tentativi": "Attempt review", "Outdoor routes": "Lead climbing"};
   const EXACT = Object.fromEntries(LIBRARY.map(x => [x.name.toLowerCase(), x.key]));
   for (const [old, now] of Object.entries(LEGACY_NAMES)) if (EXACT[now.toLowerCase()]) EXACT[old.toLowerCase()] = EXACT[now.toLowerCase()];
   /** Prima il nome esatto di un esercizio standard (anche nella vecchia versione italiana), poi le regole. */
@@ -704,6 +704,27 @@ review|other|Attempt review|10|`.split('\n').map(line => {
   const dateOf = (plan, w, d) => addDays(plan.startDate, w * 7 + d);
   /** Chiave di un esercizio nei log (stessa definizione dell'app): standard o nome, test di riferimento, presa. */
   const exKey = e => (e.std || e.name) + '|' + (e.load ? e.load.ref : '') + (e.grip ? '|' + [e.grip.type || '', e.grip.edge || '', e.grip.hands || ''].join('/') : '');
+  /** Migrazione v21 (Leo, 2 dic): "Weighted pull-ups" e "Pull-ups" diventano un solo esercizio, Pull-ups (il peso
+      aggiunto è un attributo: il carico nei parametri). "Scapular pull-up" era riconosciuto come Pull-ups: diventa
+      Scapular pull-ups. Le registrazioni seguono l'esercizio della loro giornata (chiave e nome), il resto non cambia. */
+  function pullupsMerge(state) {
+    const to = {};
+    for (const e of Object.values(state.exercises || {})) {
+      if (e.std === 'weighted-pullup') { e.std = 'pullup'; e.name = 'Pull-ups'; to[e.id] = 'pullup'; }
+      else if (e.std === 'pullup' && /scap/i.test(e.name || '')) { e.std = 'scapular-pull'; e.name = 'Scapular pull-ups'; to[e.id] = 'scapular-pull'; }
+    }
+    const bidEx = new Map();
+    for (const [, x] of sessionDates(state, true)) for (const b of x.s.blocks) bidEx.set(b.id, b.exId);
+    // il test del massimale: "Weighted pull-up" → "Pull-up max" (se il nome è quello predefinito)
+    for (const d of state.testDefs || []) if (d.key === 'pull' && d.name === 'Weighted pull-up') d.name = 'Pull-up max';
+    let n = 0;
+    for (const l of state.logs || []) for (const b of l.blocks || []) {
+      const ex = state.exercises[bidEx.get(b.bid)];
+      if (ex && to[ex.id] && b.key) { b.key = exKey(ex); b.name = exName(ex); n++; }
+      else if (b.key && b.key.startsWith('weighted-pullup|')) { b.key = 'pullup|' + b.key.slice('weighted-pullup|'.length); n++; }
+    }
+    return n;
+  }
   /** Tutte le giornate (programmi e giornate singole): sid → { s, date }. `all`: anche i giorni nascosti dei programmi. */
   function sessionDates(state, all) {
     const m = new Map();
@@ -1320,7 +1341,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
   return {
     CLIMBING, LEGACY_SECTION, slotOf, blockSection, timeBySection, weeklyGroups, describe, leftoverNote, splitCues, fmtRest, PAIRS, refKeys, LEGACY_NAMES, normSide, firstOffset, firstSessionDate, planEnd, planShownStart, inWindow, overlapping, lastSession, startForFirst, recordsOf, lastRecord, nextLoad, TEST_TEMPLATES, testLabel, SECTIONS, LIBRARY, STD, stdVariant, matchStd, exName, GRIPS, gripKey, gripText,
     DAY_TYPES, PERIODS, SLOTS, fmtLoads, GRADES, ROUTE_GRADES, gradeList, GRADE_SCALES, gradeIdx, fmtGrade, DEFAULT_SURFACES, inferSurface, validISO, uid, toISO, fromISO, todayISO, addDays, diffDays, mondayOf,
-    inferLoad, loadKey, loadKg, planKg, pctFor, latestMaxes, fmtKg, cycle, cueAt, intervalMinutes, buildSteps, normInterval, isSided, switchOf, toSeries, sidesToSeries, SWITCH_DEFAULT, sessionDates, deletePlan, relinkLogs, mergeLogs, exKey,
+    inferLoad, loadKey, loadKg, planKg, pctFor, latestMaxes, fmtKg, cycle, cueAt, intervalMinutes, buildSteps, normInterval, isSided, switchOf, toSeries, sidesToSeries, SWITCH_DEFAULT, sessionDates, deletePlan, relinkLogs, mergeLogs, exKey, pullupsMerge,
     importYaml, exportYaml, parseDuration, parseWeeks, fmtWeeks, testExercise, YAML_REFS, locate, dateOf, sessionMinutes, cloneSession, validState,
     niceRange, scheduled, weeklyStats, summary, parseLoads, loadSeries, surfaceStats, weeklyTopGrades, dailyGroups, setsCompletion, testProgress, gradeProgress,
     TRIP_STATUS, PROJECT_STATUS, STYLES, tripDate, tripFirst, tripLast, cleanTrips, tripProgress, tripPhase, daysTo, tripCountdown, nextTrip, groupTrips,
@@ -1611,7 +1632,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
 
   /* ---------- Stato e persistenza ---------- */
   // Primo avvio: nessun piano precaricato, ogni utente importa o crea i propri.
-  const fresh = () => migrate({ v: 20, plans: [], activePlan: null, exercises: {}, logs: [], tests: [] });
+  const fresh = () => migrate({ v: 21, plans: [], activePlan: null, exercises: {}, logs: [], tests: [] });
   /** I test da cui dipendono i kg degli esercizi (e il peso corporeo) devono esistere nella sezione Test. */
   function ensureTests(s) {
     const need = new Set(['bw'].concat(Object.values(s.exercises).filter(e => e.load).flatMap(e => C.refKeys(e.load.ref))));
@@ -1781,7 +1802,8 @@ review|other|Attempt review|10|`.split('\n').map(line => {
     // v20: anche le superfici predefinite senza parentesi (Gym, Rock, Indoor-Lead, Outdoor-Lead), solo se non rinominate dall'utente
     if (fromV < 20) for (const x of s.surfaces) { const d = C.DEFAULT_SURFACES.find(y => y.key === x.key); if (d && C.LEGACY_NAMES[x.name] === d.name) x.name = d.name; }
     if (fromV < 20) for (const e of Object.values(s.exercises)) if (e.std && C.STD[e.std] && / \(/.test(e.name || '') && C.LEGACY_NAMES[e.name]) e.name = C.LEGACY_NAMES[e.name];
-    s.v = 20;
+    if (fromV < 21) C.pullupsMerge(s);
+    s.v = 21;
     return s;
   }
   let rescued = false;
@@ -2801,7 +2823,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
         cloudOn() ? [btn('Restore from GitHub', cloudRestore, 'sm'), btn('Disconnect', async () => { if (await confirmDlg('Disconnect GitHub? The token is deleted from this device; backups already uploaded stay in the repository.', 'Disconnect')) { S.settings.gh = null; clearTimeout(cloudTimer); save(); render(); } }, 'sm danger')] : null));
   }
   /* ---------- Taccuino: note al volo durante la prova dell'app, con il contesto per poterle riprodurre ---------- */
-  const VERSION = '20261202.1738';
+  const VERSION = '20261202.1748';
   function noteSheet() {
     const text = h('textarea', { class: 'inp', placeholder: 'What is wrong, or what would you like to be different?' });
     const where = P ? 'timer: ' + P.steps[P.idx].name : (location.hash.slice(1) || 'home');

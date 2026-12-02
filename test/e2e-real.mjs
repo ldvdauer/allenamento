@@ -27,13 +27,15 @@ const view = pg => pg.$eval('#view', e => e.innerText);
 const logs = pg => pg.evaluate(() => JSON.stringify(__app.state.logs.map(l => ({ id: l.id, date: l.date, blocks: l.blocks.map(x => [x.name, x.minutes, x.kgs, x.sets]) }))));
 const clickBtn = (pg, t, root = 'body') => pg.evaluate((t, root) => { const all = [...document.querySelectorAll(root + ' button, ' + root + ' .blk')].filter(x => x.innerText.trim().startsWith(t)); all[all.length - 1].click(); }, t, root).then(() => sleep(200));
 const homeDone = async pg => { await go(pg, 'home'); const v = await view(pg); return !v.includes('Rest day') && v.includes('Test: Open hand') && v.includes('✓ 3 min') && v.includes('L +16 kg'); };
-const logs0 = JSON.stringify(JSON.parse(bk).logs.map(l => ({ id: l.id, date: l.date, blocks: l.blocks.map(x => [x.name, x.minutes, x.kgs, x.sets]) })));
+let logs0; // i log dopo le migrazioni dell'avvio: poi non devono cambiare
 
 // 1) Versione nuova: elimino "Karma - Fase 1" dalla pagina Programmes
 let pg = await page();
+logs0 = await logs(pg);
+ok(JSON.parse(logs0).length === JSON.parse(bk).logs.length, 'avvio: nessun log perso nelle migrazioni');
 ok(await homeDone(pg), 'prima: Home con la giornata del 24 registrata');
-const v19 = await pg.evaluate(() => { const ex = Object.values(__app.state.exercises); return { dips: ex.filter(e => e.std === 'dip').map(e => Core.exName(e)), or: ex.filter(e => / or /i.test(Core.exName(e))).length, par: ex.filter(e => /[()]/.test(Core.exName(e))).map(e => Core.exName(e)), sf: __app.state.surfaces.map(x => x.name).join('|') }; });
-ok(v19.dips.length === 4 && v19.dips.every(n => n === 'Dips') && v19.or === 0 && !v19.par.length && v19.sf === 'MoonBoard|Kilter Board|Tension Board|Gym|Rock|Kilter HW|Indoor-Lead|Outdoor-Lead', 'migrazioni v19-v20: niente parentesi; "Push-ups or dips" del programma → Dips, nessun nome "A or B" (' + JSON.stringify(v19) + ')');
+const v19 = await pg.evaluate(() => { const ex = Object.values(__app.state.exercises); return { dips: ex.filter(e => e.std === 'dip').map(e => Core.exName(e)), or: ex.filter(e => / or /i.test(Core.exName(e))).length, par: ex.filter(e => /[()]/.test(Core.exName(e))).map(e => Core.exName(e)), wp: ex.filter(e => /weighted/i.test(Core.exName(e))).length, scap: ex.filter(e => e.std === 'scapular-pull').length, sf: __app.state.surfaces.map(x => x.name).join('|') }; });
+ok(v19.dips.length === 4 && v19.dips.every(n => n === 'Dips') && v19.or === 0 && !v19.par.length && v19.wp === 0 && v19.scap > 0 && v19.sf === 'MoonBoard|Kilter Board|Tension Board|Gym|Rock|Kilter HW|Indoor-Lead|Outdoor-Lead', 'migrazioni v19-v20: niente parentesi; "Push-ups or dips" del programma → Dips, nessun nome "A or B" (' + JSON.stringify(v19) + ')');
 await go(pg, 'programmes'); await clickBtn(pg, 'Karma - Fase 1', '#view'); await clickBtn(pg, 'Delete programme', '.sheet');
 await pg.waitForFunction(() => [...document.querySelectorAll('.overlay')].some(o => /^Confirm/.test(o.innerText.trim())));
 const msg = await pg.evaluate(() => [...document.querySelectorAll('.overlay')].find(o => /^Confirm/.test(o.innerText.trim())).innerText);

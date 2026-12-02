@@ -67,7 +67,7 @@ days:
       - name: Limit bouldering
         minutes: 30
         note: Quality problems on the commercial wall
-      - name: Weighted pull-ups
+      - name: Pull-ups
         sets: 3
         reps: 4
         rest: 3min
@@ -187,7 +187,7 @@ days:
       - name: Limit bouldering
         minutes: 30
         note: Quality problems on the commercial wall
-      - name: Weighted pull-ups
+      - name: Pull-ups
         sets: 3
         reps: 4
         rest: 3min
@@ -289,7 +289,7 @@ days:
       - name: Limit bouldering
         minutes: 30
         note: Quality problems on the commercial wall
-      - name: Weighted pull-ups
+      - name: Pull-ups
         sets: 3
         reps: 4
         rest: 3min
@@ -395,7 +395,7 @@ days:
       - name: Limit bouldering
         minutes: 15
         note: Easy
-      - name: Weighted pull-ups
+      - name: Pull-ups
         sets: 2
         reps: 4
         rest: 3min
