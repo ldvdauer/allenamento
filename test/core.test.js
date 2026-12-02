@@ -812,7 +812,10 @@ test('Pull-ups: un solo esercizio (weighted = carico), Scapular pull-ups separat
   const state = { exercises: { w: { id: 'w', std: 'weighted-pullup', name: 'Weighted pull-ups', load: { ref: 'pull', mode: 'hang', pct: 80 } }, s: { id: 's', std: 'pullup', name: 'Scapular pull-up', load: null } },
     plans: [{ id: 'P', startDate: '2026-11-30', weeks: [[{ sessions: [{ id: 'd1', blocks: [{ id: 'b1', exId: 'w' }, { id: 'b2', exId: 's' }] }] }, { sessions: [] }, { sessions: [] }, { sessions: [] }, { sessions: [] }, { sessions: [] }, { sessions: [] }]] }],
     extras: [], logs: [{ id: 'L', date: '2026-11-30', sid: 'd1', blocks: [{ bid: 'b1', key: 'weighted-pullup|pull', name: 'Weighted pull-ups', kgs: [{ kg: 16 }] }, { bid: 'b2', key: 'pullup|', name: 'Pull-ups' }] }, { id: 'O', date: '2026-10-01', sid: 'x', blocks: [{ bid: 'zz', key: 'weighted-pullup|pull', name: 'Weighted pull-ups' }] }] };
+  state.testDefs = [{ key: 'pull', name: 'Weighted pull-up' }];
   C.pullupsMerge(state);
+  assert.equal(state.testDefs[0].name, 'Pull-up max');
+  assert.equal(C.TEST_TEMPLATES.find(t => t.key === 'pull').name, 'Pull-up max');
   assert.deepEqual([state.exercises.w.std, state.exercises.s.std], ['pullup', 'scapular-pull']);
   assert.deepEqual(state.exercises.w.load, { ref: 'pull', mode: 'hang', pct: 80 }, 'il carico resta: weighted è un attributo');
   assert.deepEqual(state.logs[0].blocks.map(b => b.key + '/' + b.name), ['pullup|pull/Pull-ups', 'scapular-pull|/Scapular pull-ups']);
