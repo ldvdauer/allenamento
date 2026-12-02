@@ -1636,8 +1636,10 @@
     // Tre tipi come Lattice: a ripetizioni il numero da fare, a blocchi il blocco corrente, a tempo il tempo che scende
     const self = st.kind === 'work' && st.selfPaced;
     $('p-clock').classList.toggle('reps', self);
-    $('p-clock').textContent = self ? String(st.reps || st.round) : mmss(Math.ceil(rem));
-    $('p-unit').textContent = self ? (st.reps ? (st.reps === 1 ? 'rep' : 'reps') : `of ${st.rounds}`) : '';
+    // le reps sono quelle della riga della tabella (cambiate da 4 a 5 → il numero grande dice 5; nota di Leo del 2 dic)
+    const row = P.rows && st.row != null ? P.rows[st.row] : null, reps = st.reps ? (row && row.reps != null ? row.reps : st.reps) : null;
+    $('p-clock').textContent = self ? String(reps || st.round) : mmss(Math.ceil(rem));
+    $('p-unit').textContent = self ? (reps ? (reps === 1 ? 'rep' : 'reps') : `of ${st.rounds}`) : '';
   }
   function draw() {
     const st = P.steps[P.idx], nx = P.steps[P.idx + 1], ex = S.exercises[st.exId];
@@ -1653,9 +1655,7 @@
     $('p-note').textContent = P.b.note || '';
     // kg in grande: quelli della riga della tabella (modificabili lì), altrimenti i previsti dai parametri — % del
     // massimale o kg scritti a mano (nota di Leo del 2 dic: i kg scritti nei parametri non comparivano)
-    const row = P.rows && st.row != null ? P.rows[st.row] : null;
-    const kg = !ex || st.kind === 'free' || !ex.load || ex.load.test ? null : row && row.kg != null ? row.kg : C.planKg(ex.load, st.cue, maxes());
-    $('p-kg').textContent = kg == null ? '' : (ex.load.mode === 'hang' ? C.fmtKg(kg) : dec(kg) + ' kg');
+    refreshKg();
     $('p-next').textContent = 'Up next: ' + upNext(nx, ex);
     $('p-done').textContent = isAuto(st) ? 'Skip' : 'Done';
     $('p-done').className = 'btn ' + (isAuto(st) ? 'skip' : 'pri');
@@ -1707,6 +1707,14 @@
     return h('div', { class: 'stp' }, h('button', { type: 'button', class: 'stp-b', 'aria-label': 'Decrease', onclick: () => onStep(-1) }, '−'),
       input || h('span', { class: 'stp-v' }, fmt(value)), h('button', { type: 'button', class: 'stp-b', 'aria-label': 'Increase', onclick: () => onStep(1) }, '+'));
   }
+  /** Kg in grande nel timer: quelli della serie in corso (o i previsti). */
+  function refreshKg() {
+    const st = P && P.steps[P.idx], ex = st && S.exercises[st.exId];
+    if (!st || !ex) return;
+    const row = P.rows && st.row != null ? P.rows[st.row] : null;
+    const kg = st.kind === 'free' || !ex.load || ex.load.test ? null : row && row.kg != null ? row.kg : C.planKg(ex.load, st.cue, maxes());
+    $('p-kg').textContent = kg == null ? '' : (ex.load.mode === 'hang' ? C.fmtKg(kg) : dec(kg) + ' kg');
+  }
   function drawTable() {
     const box = $('p-table');
     if (!P || !P.rows) { box.replaceChildren(); return; }
@@ -1715,8 +1723,17 @@
     const head = climb
       ? h('div', { class: 'tb-h' }, h('span', {}, route ? 'Route' : 'Climb'), h('span', { class: 'grow' }), opts(surfOpts(), P.surface, { onchange: e => { P.surface = e.target.value; drawTable(); } }))
       : h('div', { class: 'tb-h' }, h('span', {}, 'Set'), withReps ? h('span', { class: 'c-reps' }, 'Reps') : null, withKg ? h('span', { class: 'c-kg' }, ex.load && ex.load.mode !== 'hang' ? 'kg' : 'kg over body weight') : null);
+    const kgInputs = [];
     const rows = P.rows.map((x, i) => {
-      const set = (k, v) => { x[k] = v; drawTable(); };
+      // Cambiare reps o kg di una serie cambia anche le serie dopo, non ancora fatte, che avevano lo stesso valore
+      // (stesso lato): 4 → 5 reps alla prima serie vale per tutte; poi il numero grande del timer segue la serie in corso
+      const set = (k, v, inPlace) => {
+        const old = x[k]; x[k] = v;
+        if (k !== 'grade') P.rows.forEach((y, j) => { if (j > i && !y.done && !y.skipped && y[k] === old && (y.side || null) === (x.side || null)) { y[k] = v; if (inPlace && kgInputs[j]) kgInputs[j].value = dec(v); } });
+        // dal campo dei kg niente ridisegno: il tocco su un altro campo (che fa uscire da questo) non va perso
+        if (!inPlace) drawTable();
+        drawClock(); refreshKg();
+      };
       let cells;
       if (climb) {
         const gi = x.grade ? list.indexOf(x.grade) : -1;
@@ -1724,7 +1741,13 @@
         cells = [stepper(x.grade, g => (g ? fmtG(g) : '—'), d => set('grade', list[Math.max(0, Math.min(list.length - 1, gi < 0 ? start() : gi + d))]))];
       } else {
         const kgIn = x.kg === undefined ? null : numInp(x.kg, { class: 'stp-in', 'aria-label': 'kg' });
-        if (kgIn) ['input', 'change'].forEach(t => kgIn.addEventListener(t, () => { const v = val(kgIn); x.kg = v == null ? 0 : v; const st = P.steps[P.idx]; if (st && st.row === i && $('p-kg').textContent) { const e = S.exercises[P.b.exId]; $('p-kg').textContent = e && e.load && e.load.mode !== 'hang' ? dec(x.kg) + ' kg' : C.fmtKg(x.kg); } })); // subito: un ridisegno non perde quello che si sta scrivendo
+        if (kgIn) {
+          let before = x.kg;
+          kgIn.addEventListener('focus', () => { before = x.kg; });
+          kgIn.addEventListener('input', () => { const v = val(kgIn); x.kg = v == null ? 0 : v; refreshKg(); }); // subito: un ridisegno non perde quello che si sta scrivendo
+          kgIn.addEventListener('change', () => { const v = val(kgIn); x.kg = before; set('kg', v == null ? 0 : v, true); before = x.kg; });
+          kgInputs[i] = kgIn;
+        }
         cells = [x.plan != null ? stepper(x.reps, v => String(v), d => set('reps', Math.max(0, (x.reps || 0) + d))) : null,
           kgIn ? stepper(x.kg, null, d => set('kg', Math.round(((x.kg || 0) + d) * 2) / 2), kgIn) : null];
       }
