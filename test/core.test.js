@@ -822,3 +822,13 @@ test('Pull-ups: un solo esercizio (weighted = carico), Scapular pull-ups separat
   assert.deepEqual(state.logs[0].blocks[0].kgs, [{ kg: 16 }]);
   assert.equal(state.logs[1].blocks[0].key, 'pullup|pull', 'anche i log senza giornata seguono la chiave');
 });
+
+test('serie raggruppate: ogni passo sa serie e ripetizione (6 × 3)', () => {
+  const ex = { f: { id: 'f', name: 'Flash set', interval: { rounds: 18, workSeconds: 45, restSeconds: 120, selfPaced: true, roundsPerSet: 3, setRestSeconds: 300, cues: [] } } };
+  const w = C.buildSteps([{ exId: 'f' }], ex, 0).filter(x => x.kind === 'work');
+  assert.equal(w.length, 18);
+  assert.deepEqual(w.slice(0, 4).map(x => `${x.set}/${x.sets}:${x.rep}/${x.per}`), ['1/6:1/3', '1/6:2/3', '1/6:3/3', '2/6:1/3']);
+  assert.deepEqual(w[17].set + '/' + w[17].rep, '6/3');
+  const rests = C.buildSteps([{ exId: 'f' }], ex, 0).filter(x => x.kind === 'rest').map(x => x.seconds);
+  assert.deepEqual(rests.slice(0, 3), [120, 120, 300], 'recupero tra le ripetizioni, poi tra le serie');
+});

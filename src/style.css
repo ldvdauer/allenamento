@@ -264,3 +264,4 @@ h2 .cnt{color:var(--mu);font-weight:400;font-size:.85em}
 .mv-d{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--tx);cursor:pointer;font:inherit}
 .mv-d span{font-size:11px;color:var(--mu);font-weight:700}.mv-d b{font-size:16px}.mv-d small{font-size:10px;color:var(--mu)}
 .mv-d.cur{opacity:.4}.mv-d.past b{color:var(--mu)}
+#p-table .tb-reps{display:flex;gap:4px;margin-right:6px}#p-table .tb-reps i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--mu)}#p-table .tb-reps i.on{background:var(--ac);border-color:var(--ac)}
