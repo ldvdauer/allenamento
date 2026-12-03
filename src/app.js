@@ -1639,8 +1639,9 @@
     $('p-clock').classList.toggle('reps', self);
     // le reps sono quelle della riga della tabella (cambiate da 4 a 5 → il numero grande dice 5; nota di Leo del 2 dic)
     const row = P.rows && st.row != null ? P.rows[st.row] : null, reps = st.reps ? (row && row.reps != null ? row.reps : st.reps) : null;
-    $('p-clock').textContent = self ? String(reps || st.round) : mmss(Math.ceil(rem));
-    $('p-unit').textContent = self ? (reps ? (reps === 1 ? 'rep' : 'reps') : `of ${st.rounds}`) : '';
+    // senza reps: la ripetizione della serie ("1 of 3") o il blocco ("7 of 18")
+    $('p-clock').textContent = self ? String(reps || (st.per ? st.rep : st.round)) : mmss(Math.ceil(rem));
+    $('p-unit').textContent = self ? (reps ? (reps === 1 ? 'rep' : 'reps') : st.per ? `of ${st.per}` : `of ${st.rounds}`) : '';
   }
   function draw() {
     const st = P.steps[P.idx], nx = P.steps[P.idx + 1], ex = S.exercises[st.exId];
@@ -1650,7 +1651,11 @@
     $('p-ph').textContent = st.switch ? 'SWITCH SIDE' : { prep: 'GET READY', work: st.selfPaced ? 'GO' : 'WORK', rest: 'REST', free: 'IN PROGRESS' }[ph];
     $('p-name').textContent = st.name;
     // Alternati L/R: il conteggio è per serie (L + R), non per lato
-    $('p-round').textContent = st.kind === 'free' ? (ex && ex.surface ? surfName(ex.surface) : '') : `${ex && C.isSided(ex.interval) ? 'Set' : 'Round'} ${st.round} of ${st.rounds}`;
+    // Serie raggruppate: "Set 2 of 6" (e la ripetizione, se il numero grande è il tempo o le reps)
+    const repBig = st.per && (st.kind !== 'work' || (st.selfPaced && !st.reps)); // nel recupero basta la serie
+    $('p-round').textContent = st.kind === 'free' ? (ex && ex.surface ? surfName(ex.surface) : '')
+      : st.per ? `Set ${st.set} of ${st.sets}` + (repBig ? '' : ` · rep ${st.rep} of ${st.per}`)
+        : `${ex && C.isSided(ex.interval) ? 'Set' : 'Round'} ${st.round} of ${st.rounds}`;
     // Parametri dell'esercizio (lato, presa, tacca, mani, % del massimale); la nota del giorno sotto, più piccola
     $('p-cue').textContent = [st.cue, C.gripText(ex), ex && ex.load && ex.load.pct != null && !ex.load.test ? ex.load.pct + '% max' : ''].filter(Boolean).join(' · ');
     $('p-note').textContent = P.b.note || '';
@@ -1680,12 +1685,16 @@
   function buildRows(b, steps) {
     const ex = S.exercises[b.exId];
     if (!ex || (ex.load && ex.load.test)) return null; // i test hanno la loro scheda con il risultato
+    const all = steps.filter(st => st.kind === 'work');
+    // Serie raggruppate (6 × 3): una riga per serie, con le ripetizioni come pallini (nota di Leo del 3 dic)
+    all.forEach(st => { st.row = st.per ? st.set - 1 : null; });
     let n = 0;
-    const works = steps.filter(st => st.kind === 'work');
-    works.forEach(st => { st.row = n++; });
+    if (!all[0] || !all[0].per) all.forEach(st => { st.row = n++; });
+    const works = all.filter(st => !st.per || st.rep === 1);
+    const grp = st => (st.per ? { per: st.per, repsDone: 0 } : {});
     if (isClimbEx(ex)) {
       P.surface = ex.surface || ''; // senza superficie niente dati di arrampicata, come nella scheda completa
-      return works.map(st => ({ grade: '', done: false, round: st.round }));
+      return works.map(st => ({ grade: '', done: false, round: st.per ? st.set : st.round, ...grp(st) }));
     }
     const withLoad = !!(ex.load || ex.slot === 'strength'), hasReps = works.some(st => st.reps);
     if (!withLoad && !hasReps) return null; // stretching, mobilità: basta il timer
@@ -1696,9 +1705,15 @@
       const k = last.find(x => (x.side || null) === side) || last[0];
       return k ? k.kg : 0;
     };
-    return works.map(st => { const side = st.cue === 'L' || st.cue === 'R' ? st.cue : null; return { side, plan: st.reps || null, reps: st.reps || null, kg: kgFor(side), done: false, round: st.round }; });
+    return works.map(st => { const side = st.cue === 'L' || st.cue === 'R' ? st.cue : null; return { side, plan: st.reps || null, reps: st.reps || null, kg: kgFor(side), done: false, round: st.per ? st.set : st.round, ...grp(st) }; });
   }
-  function rowDone(st) { if (P.rows && st.row != null && P.rows[st.row]) { P.rows[st.row].done = true; P.rows[st.row].skipped = false; } }
+  /** Passo di lavoro finito: la riga è fatta (con le serie raggruppate, quando finisce l'ultima ripetizione della serie). */
+  function rowDone(st) {
+    const row = P.rows && st.row != null ? P.rows[st.row] : null;
+    if (!row) return;
+    if (st.per) { row.repsDone = Math.max(row.repsDone || 0, st.rep); if (st.rep < st.per) return; }
+    row.done = true; row.skipped = false;
+  }
   /** Riga corrente: quella del passo di lavoro in corso, o della prossima serie durante il recupero. */
   function currentRow() {
     for (let i = P.idx; i < P.steps.length; i++) if (P.steps[i].row != null) return P.steps[i].row;
@@ -1753,7 +1768,9 @@
           kgIn ? stepper(x.kg, null, d => set('kg', Math.round(((x.kg || 0) + d) * 2) / 2), kgIn) : null];
       }
       return h('div', { class: 'tb-r' + (i === cur ? ' cur' : '') + (x.done ? ' done' : '') + (x.skipped ? ' skip' : ''), role: 'group', 'aria-label': `${climb ? 'Climb' : 'Set'} ${i + 1}${x.done ? ', done' : ''}` },
-        h('span', { class: 'tb-n' }, String(x.side && x.round ? x.round : i + 1)), x.side ? h('span', { class: 'tb-side' }, x.side) : null, h('div', { class: 'tb-c' }, cells));
+        h('span', { class: 'tb-n' }, String(x.side && x.round ? x.round : i + 1)), x.side ? h('span', { class: 'tb-side' }, x.side) : null,
+        x.per ? h('span', { class: 'tb-reps', 'aria-label': `${x.done ? x.per : x.repsDone || 0} of ${x.per} reps` }, Array.from({ length: x.per }, (_, k) => h('i', { class: k < (x.done ? x.per : x.repsDone || 0) ? 'on' : '' }))) : null,
+        h('div', { class: 'tb-c' }, cells));
     });
     const skip = () => {
       const c = currentRow(); if (c < 0) return;
@@ -1769,6 +1786,7 @@
       // Modello: l'ultima serie (per gli alternati L → cambio lato → R), preceduta dal recupero della serie
       const wi = P.steps.map((st, k) => (st.kind === 'work' ? k : -1)).filter(k => k >= 0);
       const lastI = wi[wi.length - 1], lastW = P.steps[lastI], iv = ex.interval || {};
+      if (lastW.per) { addGroupedSet(lastI, lastW, iv, last); return; }
       const sided = C.isSided(iv) && wi.length >= 2 && P.steps[wi[wi.length - 2]].round === lastW.round;
       const from = sided ? wi[wi.length - 2] : lastI, round = lastW.round + 1, rounds = lastW.rounds + 1;
       const before = P.steps[from - 1], restS = before && before.kind === 'rest' && !before.prep && !before.switch ? before.seconds : iv.restSeconds || 60;
@@ -1791,6 +1809,19 @@
       cur >= 0 ? h('button', { type: 'button', class: 'linkbtn', onclick: skip }, climb ? 'Skip climb' : 'Skip set') : h('span'),
       h('button', { type: 'button', class: 'linkbtn', onclick: add }, climb ? '+ Add climb' : '+ Add set')));
   }
+  /** + Add set con le serie raggruppate: una serie intera (tutte le sue ripetizioni), dopo il recupero tra le serie. */
+  function addGroupedSet(lastI, lastW, iv, lastRow) {
+    let from = lastI;
+    while (from > 0 && !(P.steps[from].kind === 'work' && P.steps[from].set === lastW.set && P.steps[from].rep === 1)) from--;
+    const set = lastW.set + 1, sets = lastW.sets + 1, row = P.rows.length, dr = lastW.per;
+    P.rows.push({ ...lastRow, reps: lastRow.plan, done: false, skipped: false, repsDone: 0, round: set, added: true });
+    const extra = [{ ...lastW, kind: 'rest', prep: false, selfPaced: false, afterBlock: false, row: undefined, reps: null, seconds: iv.setRestSeconds || iv.restSeconds || 60, rep: lastW.per }];
+    for (let k = from; k <= lastI; k++) extra.push({ ...P.steps[k], set, round: P.steps[k].round + dr, ...(P.steps[k].kind === 'work' ? { row } : {}) });
+    const rounds = lastW.rounds + dr;
+    for (const st of [...P.steps, ...extra]) { st.rounds = rounds; if (st.per) st.sets = sets; }
+    P.steps.splice(Math.max(lastI + 1, P.idx + 1), 0, ...extra);
+    draw();
+  }
   /** Riga "Up next" (stile Lattice): recupero tra serie o tra ripetizioni, lato, oppure fine dell'esercizio. */
   function upNext(nx, ex) {
     if (!nx) return 'finish the exercise';
@@ -1804,6 +1835,7 @@
       return dur + ' rest' + between;
     }
     const side = nx.cue === 'L' ? 'left · ' : nx.cue === 'R' ? 'right · ' : nx.cue ? nx.cue + ' · ' : '';
+    if (nx.per) return side + (nx.selfPaced ? (nx.reps ? `${nx.reps} reps` : `rep ${nx.rep} of ${nx.per}`) : `${nx.seconds} s work, rep ${nx.rep} of ${nx.per}`) + ` · set ${nx.set} of ${nx.sets}`;
     const what = nx.selfPaced ? (nx.reps ? `${nx.reps} reps` : `${nx.round} of ${nx.rounds}`) : `${nx.seconds} s work`;
     return side + what + (nx.selfPaced && !nx.reps ? '' : ` (${nx.round}/${nx.rounds})`);
   }

@@ -299,20 +299,24 @@ review|other|Attempt review|10|`.split('\n').map(line => {
       }
       // Alternato: ogni round è una serie L → cambio lato → R; il recupero della serie parte solo dopo R
       const sided = isSided(iv), cueOf = (r, k) => (sided ? (k ? 'R' : 'L') : cueAt(iv, r));
+      // Serie raggruppate (es. 6 serie × 3 ripetizioni): ogni passo sa in che serie e in che ripetizione è, così il timer
+      // mostra "Set 2 of 6" e "1 of 3" invece di "Round 4 of 18" (nota di Leo del 3 dic)
+      const per = !sided && iv.roundsPerSet > 1 ? iv.roundsPerSet : 0;
+      const grp = r => (per ? { set: Math.floor(r / per) + 1, sets: Math.ceil(iv.rounds / per), rep: (r % per) + 1, per } : {});
       for (let r = 0; r < iv.rounds; r++) {
         const timed = !iv.selfPaced;
         const prev = steps[steps.length - 1];
         if (timed && prep > 0 && (!prev || prev.kind !== 'rest'))
-          steps.push({ ...base, kind: 'rest', prep: true, seconds: prep, cue: cueOf(r, 0), round: r + 1, rounds: iv.rounds });
+          steps.push({ ...base, kind: 'rest', prep: true, seconds: prep, cue: cueOf(r, 0), round: r + 1, rounds: iv.rounds, ...grp(r) });
         for (let k = 0; k < (sided ? 2 : 1); k++) {
           if (k) { const sw = switchOf(iv); if (sw > 0) steps.push({ ...base, kind: 'rest', switch: true, seconds: sw, cue: 'R', round: r + 1, rounds: iv.rounds }); }
-          steps.push({ ...base, kind: 'work', selfPaced: !!iv.selfPaced, seconds: iv.workSeconds || 0, reps: iv.reps || null, cue: cueOf(r, k), round: r + 1, rounds: iv.rounds });
+          steps.push({ ...base, kind: 'work', selfPaced: !!iv.selfPaced, seconds: iv.workSeconds || 0, reps: iv.reps || null, cue: cueOf(r, k), round: r + 1, rounds: iv.rounds, ...grp(r) });
         }
         const last = r === iv.rounds - 1;
         const rest = last ? iv.restSeconds || 0 : restAfter(iv, r);
         const hasNext = !last || blocks.slice(bi + 1).some(x => exMap[x.exId]);
         if (rest > 0 && hasNext)
-          steps.push({ ...base, kind: 'rest', seconds: rest, cue: last ? '' : cueOf(r + 1, 0), round: r + 1, rounds: iv.rounds, afterBlock: last });
+          steps.push({ ...base, kind: 'rest', seconds: rest, cue: last ? '' : cueOf(r + 1, 0), round: r + 1, rounds: iv.rounds, afterBlock: last, ...grp(r) });
       }
     });
     return steps;
