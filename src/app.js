@@ -864,9 +864,10 @@
     const sfSel = opts(surfOpts().concat([['+new', '＋ Add new…']]), e.surface || '', { onchange: () => sync() }), sfNew = h('input', { placeholder: 'E.g. Spray wall' });
     const sfNewField = field('Name of the new surface', sfNew);
     const mode = opts([['none', 'Duration only'], ['timed', 'Timed (countdown)'], ['reps', 'Reps (tap "Done")']], !e.interval ? 'none' : iv.selfPaced ? 'reps' : 'timed', { onchange: () => sync() });
-    const rounds = numInp(iv.rounds || 3), work = numInp(iv.workSeconds || 7), rest = numInp(iv.restSeconds == null ? 180 : iv.restSeconds);
+    // Con le serie raggruppate il primo campo è il numero di serie (6 × 3, non 18), come nel timer (nota del 3 dic)
+    const rounds = numInp(iv.roundsPerSet > 1 && !(C.isSided(iv) || (iv.cues || []).length > 0) ? Math.round((iv.rounds || 3) / iv.roundsPerSet) : iv.rounds || 3), work = numInp(iv.workSeconds || 7), rest = numInp(iv.restSeconds == null ? 180 : iv.restSeconds);
     const reps = numInp(iv.reps), perSet = numInp(iv.roundsPerSet), setRest = numInp(iv.setRestSeconds);
-    const sides = h('input', { type: 'checkbox', checked: C.isSided(iv) || (iv.cues || []).length > 0 }), sw = numInp(C.switchOf(iv));
+    const sides = h('input', { type: 'checkbox', switch: '', checked: C.isSided(iv) || (iv.cues || []).length > 0 }), sw = numInp(C.switchOf(iv));
     const pairs = pairsPresent();
     const refs = [['', 'None']].concat(S.testDefs.filter(t => t.key !== 'bw' && !inPair(t.key, pairs)).map(t => [t.key, t.name]), pairs.map(k => [k, C.PAIRS[k] + ' (L/R alternating)']));
     const ref = opts(refs, ld.ref || ''), pct = numInp(ld.pct);
@@ -892,16 +893,19 @@
     const grip = opts([['', '—']].concat(Object.entries(C.GRIPS)), gp.type || ''), edge = numInp(gp.edge, { placeholder: 'mm' }), hands = opts([['', '—'], ['2', 'Two'], ['1', 'One']], gp.hands ? String(gp.hands) : '');
     const workF = field('Work (s)', work), repsF = field('Reps', reps);
     // Con L/R un round è una serie completa L + R: cambio lato breve tra i due, il recupero dopo R
-    const perSetBox = h('div', { class: 'cols' }, field('Rounds per set (optional)', perSet), field('Rest between sets (s)', setRest)), swF = field('Switch side (s)', sw);
-    const timer = h('div', {}, h('div', { class: 'cols3' }, field('Round', rounds), workF, repsF, field('Rest (s)', rest)), perSetBox,
-      h('label', { class: 'f' }, 'Sides', h('div', { style: 'margin-top:8px;color:var(--tx)' }, sides, ' Alternate L/R (each round = L + R, rest after both sides)')), swF);
+    const perSetBox = h('div', { class: 'cols' }, field('Reps per set (optional)', perSet), field('Rest between sets (s)', setRest)), swF = field('Switch side (s)', sw);
+    const roundsF = field('Round', rounds), grouped = () => !sides.checked && (val(perSet) || 0) > 1;
+    const roundsLabel = () => { roundsF.firstChild.textContent = grouped() ? 'Sets' : 'Round'; };
+    const timer = h('div', {}, h('div', { class: 'cols3' }, roundsF, workF, repsF, field('Rest (s)', rest)), perSetBox,
+      h('label', { class: 'f' }, 'Sides', h('div', { class: 'sw-row' }, sides, h('span', {}, 'Alternate L/R (each round = L + R, rest after both sides)'))), swF);
     // Minuti: con un timer si calcolano dai parametri (sola lettura); a mano solo per "Duration only".
     const minF = field('Minutes', min), durLine = h('p', { class: 'sub' });
-    const draft = () => C.normInterval({ rounds: Math.max(1, val(rounds) || 1), workSeconds: mode.value === 'timed' ? val(work) || 0 : 45, restSeconds: val(rest) || 0, selfPaced: mode.value === 'reps',
+    const draft = () => C.normInterval({ rounds: Math.max(1, val(rounds) || 1) * (grouped() ? val(perSet) : 1), workSeconds: mode.value === 'timed' ? val(work) || 0 : 45, restSeconds: val(rest) || 0, selfPaced: mode.value === 'reps',
       reps: mode.value === 'reps' ? val(reps) || 0 : 0, roundsPerSet: sides.checked ? 0 : val(perSet) || 0, setRestSeconds: sides.checked ? 0 : val(setRest) || 0, cues: sides.checked ? ['L', 'R'] : [],
       sides: sides.checked ? 2 : 0, switchSeconds: val(sw) == null ? C.SWITCH_DEFAULT : val(sw) });
     const showDur = () => { if (mode.value !== 'none') durLine.textContent = `Duration: ${C.intervalMinutes(draft())} min, calculated from the timer` + (mode.value === 'reps' ? ' (about 45 s per round)' : '') + '.'; };
     for (const x of [rounds, work, rest, reps, perSet, setRest, sw]) x.addEventListener('input', showDur);
+    perSet.addEventListener('input', roundsLabel); sides.addEventListener('change', roundsLabel); queueMicrotask(roundsLabel);
     sides.addEventListener('change', () => { sync(); });
     const sync = () => { minF.hidden = mode.value !== 'none'; durLine.hidden = mode.value === 'none'; showDur(); timer.hidden = mode.value === 'none'; workF.hidden = mode.value !== 'timed'; repsF.hidden = mode.value !== 'reps'; sfNewField.hidden = sfSel.value !== '+new'; swF.hidden = !sides.checked; perSetBox.hidden = sides.checked; };
     const isTest = !!ld.test;
@@ -1340,7 +1344,7 @@
         btn('✕', async () => { if (await confirmDlg(`Delete ${dec(t.value)} kg of ${fmtDate(t.date)}?`, 'Delete')) { S.tests = S.tests.filter(x => x !== t); save(); render(); } }, 'sm'))))] : null];
   }
   function viewMore() {
-    const prep = numInp(S.settings.prep), sound = h('input', { type: 'checkbox', checked: S.settings.sound, onchange: () => { S.settings.sound = sound.checked; save(); } });
+    const prep = numInp(S.settings.prep), sound = h('input', { type: 'checkbox', switch: '', checked: S.settings.sound, onchange: () => { S.settings.sound = sound.checked; save(); } });
     const audioSel = opts(AUDIO_MODES.map(m => [m[0], m[1]]), audioMode(), { onchange: () => { S.settings.audioMode = audioSel.value; save(); audioHelp.textContent = audioHelpText(); } });
     const audioHelpText = () => AUDIO_MODES.find(m => m[0] === audioMode())[2] + ' Try them in Diagnostics → Sound test.';
     const audioHelp = h('p', { class: 'sub' }, audioHelpText());
@@ -1362,7 +1366,7 @@
         h('div', { class: 'btns', style: 'margin-top:0' }, S.surfaces.map(x => btn(x.name, () => surfaceSheet(x), 'sm'))),
         h('div', { class: 'row', style: 'margin-top:10px' }, h('div', { class: 'grow' }, sfNew), btn('Add', () => { const n = sfNew.value.trim().slice(0, 40); if (!n) return toast('Type a name.'); addSurface(n); save(); render(); }, 'sm')),
         h('p', { class: 'sub', style: 'margin-bottom:0' }, `Grade scale: ${C.GRADE_SCALES[S.settings.gradeScale] || 'Font'}. Other scales will be selectable here.`)),
-      h('h2', {}, 'Timer'), h('div', { class: 'card' }, h('div', { class: 'cols' }, field('Get-ready time before a hang (s)', prep), h('label', { class: 'f' }, 'Sound signals', h('div', { style: 'margin-top:12px' }, sound, ' on'))),
+      h('h2', {}, 'Timer'), h('div', { class: 'card' }, h('div', { class: 'cols' }, field('Get-ready time before a hang (s)', prep), h('label', { class: 'f' }, 'Sound signals', h('div', { class: 'sw-row' }, sound, h('span', {}, 'On')))),
         field('Sounds with music', audioSel), audioHelp,
         btn('Save', () => { S.settings.prep = Math.min(60, Math.max(0, Math.round(val(prep) || 0))); save(); toast('Saved.'); }, 'sm')),
       h('h2', {}, 'Automatic backup'), cloudCard(),
