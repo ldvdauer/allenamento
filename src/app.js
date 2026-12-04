@@ -2122,16 +2122,36 @@
     for (const el of document.querySelectorAll('#tabs a')) el.classList.toggle('on', el.getAttribute('href') === '#' + tab);
   }
   let lastView = (location.hash.slice(1) || 'home').split('-')[0];
+  /* Transizioni tra schermate (fase 3 UI): View Transitions API (Safari 18+). Dettaglio = entra da destra, indietro = esce a
+     destra, tab e segmented = dissolvenza breve; nel calendario il cambio di giorno resta immediato. Senza supporto o con
+     "Riduci movimento" si cambia schermata come prima. */
   window.addEventListener('hashchange', () => {
-    const now = location.hash.slice(1);
-    if (navStack.length > 1 && navStack[navStack.length - 2] === now) navStack.pop(); else if (replacing) navStack[navStack.length - 1] = now; else navStack.push(now);
+    const now = location.hash.slice(1), view = (now || 'home').split('-')[0];
+    const pop = navStack.length > 1 && navStack[navStack.length - 2] === now, kind = pop ? 'pop' : replacing ? (view === lastView ? 'none' : 'fade') : 'push';
+    if (pop) navStack.pop(); else if (replacing) navStack[navStack.length - 1] = now; else navStack.push(now);
     replacing = false;
     for (const o of document.querySelectorAll('.overlay')) o.remove();
-    const view = (location.hash.slice(1) || 'home').split('-')[0];
-    if (view !== lastView || view !== 'calendar') window.scrollTo(0, 0); // nel calendario cambiare giorno non deve riportare in cima
-    lastView = view;
-    render();
+    const update = () => {
+      if (view !== lastView || view !== 'calendar') window.scrollTo(0, 0); // nel calendario cambiare giorno non deve riportare in cima
+      lastView = view;
+      render();
+      setMini(false); tabsY = window.scrollY; // schermata nuova: tab bar piena
+    };
+    if (kind === 'none' || !document.startViewTransition || reducedMotion() || !$('player').hidden) return update();
+    const root = document.documentElement; root.dataset.vt = kind;
+    const vt = document.startViewTransition(update);
+    vt.finished.finally(() => { if (root.dataset.vt === kind) delete root.dataset.vt; });
   });
+  /* Tab bar che si riduce scorrendo verso il basso e torna piena risalendo (iOS 26). In cima è sempre piena. */
+  let tabsY = window.scrollY, tabsTick = false;
+  const setMini = on => $('tabs').classList.toggle('mini', on);
+  window.addEventListener('scroll', () => {
+    if (tabsTick) return; tabsTick = true;
+    requestAnimationFrame(() => {
+      tabsTick = false; const y = window.scrollY, d = y - tabsY;
+      if (y < 40) { setMini(false); tabsY = y; } else if (Math.abs(d) > 6) { setMini(d > 0); tabsY = y; }
+    });
+  }, { passive: true });
   // La tab bar cambia sezione senza riempire la cronologia (come le tab di iOS)
   $('tabs').addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; e.preventDefault(); swap(a.getAttribute('href').slice(1)); });
   wirePlayer();

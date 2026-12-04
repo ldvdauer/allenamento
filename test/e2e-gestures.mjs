@@ -71,21 +71,42 @@ ok(await overlays(pg) === 0 && /rest 2'30"/.test(await pg.evaluate(() => [...doc
 // ---------- Cronologia ----------
 const hl = () => pg.evaluate(() => history.length);
 const h0 = await hl();
-for (const t of ['calendar', 'analytics', 'more', 'home']) { await pg.click(`#tabs a[href="#${t}"]`); await sleep(250); }
+for (const t of ['calendar', 'analytics', 'more', 'home']) { await pg.click(`#tabs a[href="#${t}"]`); await sleep(450); }
 ok(await hl() === h0 && await pg.evaluate(() => location.hash) === '#home', 'tab bar: cambiare sezione non aggiunge voci alla cronologia');
-await pg.evaluate(() => [...document.querySelectorAll('.seg button')].find(x => x.textContent === 'Week').click()); await sleep(250);
-await pg.evaluate(() => [...document.querySelectorAll('.seg button')].find(x => x.textContent === 'Today').click()); await sleep(250);
+await pg.evaluate(() => [...document.querySelectorAll('.seg button')].find(x => x.textContent === 'Week').click()); await sleep(450);
+await pg.evaluate(() => [...document.querySelectorAll('.seg button')].find(x => x.textContent === 'Today').click()); await sleep(450);
 ok(await hl() === h0, 'Today/Week: il segmented control non aggiunge voci');
-await pg.click('#tabs a[href="#calendar"]'); await sleep(250);
-for (const d of ['1', '2', '4']) { await pg.evaluate(d => [...document.querySelectorAll('.cal-d')].find(x => x.firstChild.textContent === d && !x.classList.contains('out')).click(), d); await sleep(200); }
+await pg.click('#tabs a[href="#calendar"]'); await sleep(450);
+for (const d of ['1', '2', '4']) { await pg.evaluate(d => [...document.querySelectorAll('.cal-d')].find(x => x.firstChild.textContent === d && !x.classList.contains('out')).click(), d); await sleep(450); }
 ok(await hl() === h0 && await pg.evaluate(() => location.hash) === '#calendar-2026-12-04', 'calendario: cambiare giorno non aggiunge voci');
-await pg.click('#tabs a[href="#more"]'); await sleep(250);
-await pg.evaluate(() => document.querySelector('#more-profile').click()); await sleep(300);
+await pg.click('#tabs a[href="#more"]'); await sleep(450);
+await pg.evaluate(() => document.querySelector('#more-profile').click()); await sleep(450);
 ok(await hl() === h0 + 1 && await pg.evaluate(() => location.hash) === '#profile', 'Profile (dettaglio) si aggiunge alla cronologia: lo swipe dal bordo di iOS torna a More');
-await pg.evaluate(() => [...document.querySelectorAll('#view button')].find(x => x.textContent === '‹ More').click()); await sleep(400);
+await pg.evaluate(() => [...document.querySelectorAll('#view button')].find(x => x.textContent === '‹ More').click()); await sleep(450);
 ok(await pg.evaluate(() => location.hash) === '#more', '‹ More torna indietro nella cronologia');
 ok(await hl() === h0 + 1, '‹ More non aggiunge una voce nuova (prima: More → Profile → More, e lo swipe indietro riapriva Profile)');
 
+// ---------- Movimento (fase 3): transizioni tra schermate e tab bar che si riduce ----------
+const vtOf = async act => { await pg.evaluate(() => { window.__vt = []; const o = new MutationObserver(() => { const v = document.documentElement.dataset.vt; if (v) window.__vt.push(v); }); o.observe(document.documentElement, { attributes: true, attributeFilter: ['data-vt'] }); window.__vto = o; });
+  await act(); await sleep(500); return pg.evaluate(() => { window.__vto.disconnect(); return [...new Set(window.__vt)].join(',') || 'none'; }); };
+ok(await vtOf(() => pg.evaluate(() => document.querySelector('#more-profile').click())) === 'push', 'More → Profile: la schermata entra da destra (push)');
+ok(await vtOf(() => pg.evaluate(() => [...document.querySelectorAll('#view button')].find(x => x.textContent === '‹ More').click())) === 'pop', '‹ More: la schermata esce a destra (pop)');
+ok(await vtOf(() => pg.click('#tabs a[href="#analytics"]')) === 'fade', 'tab: dissolvenza breve');
+await pg.click('#tabs a[href="#calendar"]'); await sleep(450);
+ok(await vtOf(() => pg.evaluate(() => [...document.querySelectorAll('.cal-d')].find(x => x.firstChild.textContent === '9' && !x.classList.contains('out')).click())) === 'none', 'calendario: cambiare giorno è immediato');
+ok(await pg.evaluate(() => !document.documentElement.dataset.vt), 'a transizione finita non resta nessuno stato');
+// Tab bar: scorrendo giù si riduce a sole icone (sempre ≥ 44), risalendo torna piena, in cima è piena
+await pg.click('#tabs a[href="#home"]'); await sleep(450);
+const tb = () => pg.evaluate(() => { const t = document.querySelector('#tabs'), r = t.getBoundingClientRect(); return { mini: t.classList.contains('mini'), w: Math.round(r.width), h: Math.round(r.height), minA: Math.min(...[...t.querySelectorAll('a')].map(a => Math.min(a.getBoundingClientRect().width, a.getBoundingClientRect().height))), label: getComputedStyle(t.querySelector('a span')).opacity }; });
+const full = await tb();
+await drag(pg, 200, 600, 200, 250, 8, 250); await sleep(600);
+const mini = await tb();
+if (SHOTS) await pg.screenshot({ path: `${SHOTS}/g-tabs-mini.png` });
+ok(mini.mini && mini.w < full.w && mini.h < full.h && mini.label === '0' && mini.minA >= 44, `scorrendo giù la tab bar si riduce (${full.w}×${full.h} → ${mini.w}×${mini.h}), solo icone, voci ≥ 44`);
+await drag(pg, 200, 300, 200, 420, 6, 200); await sleep(600);
+ok(!(await tb()).mini, 'risalendo torna piena');
+await pg.evaluate(() => scrollTo(0, 0)); await sleep(300);
+ok(!(await tb()).mini, 'in cima è sempre piena');
 // ---------- Swipe sulle righe ----------
 await pg.click('#tabs a[href="#home"]'); await sleep(300);
 const rowSel = name => pg.evaluate(n => { const r = [...document.querySelectorAll('#view .blk.sw')].findIndex(e => e.querySelector('.n').textContent.includes(n)); return r; }, name);
@@ -121,6 +142,9 @@ const pr = await page(true);
 await tapBlk(pr, 'Butterfly stretch'); await sleep(200);
 await pr.evaluate(() => [...document.querySelectorAll('.sheet button')].find(x => x.textContent === 'Close').click());
 ok(await overlays(pr) === 0, 'Riduci movimento: il foglio si chiude subito, senza animazione');
+await pr.evaluate(() => { window.__vt = 0; new MutationObserver(() => { if (document.documentElement.dataset.vt) window.__vt++; }).observe(document.documentElement, { attributes: true }); });
+await pr.click('#tabs a[href="#more"]'); await sleep(200); await pr.evaluate(() => document.querySelector('#more-profile').click()); await sleep(200);
+ok(await pr.evaluate(() => window.__vt === 0 && location.hash === '#profile'), 'Riduci movimento: si cambia schermata senza transizioni');
 await pr.close();
 ok(errs.length === 0, 'nessun errore JS' + (errs.length ? ': ' + errs.join(' | ') : ''));
 await b.close(); console.log('E2E GESTI OK');

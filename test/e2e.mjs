@@ -10,6 +10,9 @@ if (!existsSync(PLAN)) { console.log('E2E saltato: manca ' + PLAN); process.exit
 const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 const pg = await b.newPage();
 await pg.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+// Questi test verificano la logica: senza animazioni (Riduci movimento) i tocchi non cadono durante le transizioni tra schermate.
+// Le animazioni hanno il loro test (e2e-gestures.mjs).
+await pg.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
 const errors = [];
 pg.on('pageerror', e => errors.push('pageerror: ' + e.message));
 pg.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
