@@ -1,1 +1,1 @@
-{"name":"allenamento","private":true,"version":"1.0.0","scripts":{"test":"node --test test/core.test.js","build":"node build.mjs"}}
+{"name":"allenamento","private":true,"version":"1.0.0","scripts":{"test":"node --test test/core.test.js","build":"node build.mjs","test:ui":"node test/ui-audit.mjs"}}

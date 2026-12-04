@@ -566,7 +566,7 @@ await shot('17-trips');
 
 // Taccuino: la nota si scrive da More (la barra ora ha Trips), con contesto; elenco esportabile
 await go('more'); await pg.click('#more-note');
-await shot('12-nota'); ok(await pg.$eval('.sheet textarea', e => getComputedStyle(e).backgroundColor) === 'rgb(16, 19, 22)', 'Nota: campo di testo scuro, testo chiaro leggibile');
+await shot('12-nota'); ok(await pg.$eval('.sheet textarea', e => { const n = c => c.match(/\d+/g).slice(0, 3).map(Number).reduce((a, b) => a + b, 0) / 3, cs = getComputedStyle(e); return n(cs.backgroundColor) < 40 && n(cs.color) > 200; }), 'Nota: campo di testo scuro, testo chiaro leggibile');
 await pg.type('.sheet textarea', 'Il grafico del volume è poco leggibile'); await clickText('Save note', '.sheet');
 await go('notebook');
 const nt = await txt('#view');
