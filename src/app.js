@@ -342,15 +342,76 @@
     h('button', { type: 'button', class: k === cur ? 'on' : '', 'aria-pressed': k === cur ? 'true' : 'false', onclick: () => onpick(k) }, label)));
 
   let toastTimer;
-  function toast(msg) {
-    const t = $('toast'); t.textContent = msg; t.hidden = false;
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
+  /** Messaggio breve in alto. Con `action` ({ label, fn }) mostra anche un pulsante (es. Undo) e resta un po' di più. */
+  function toast(msg, action) {
+    const t = $('toast');
+    t.replaceChildren(msg, action ? h('button', { type: 'button', class: 'toast-act', onclick: () => { t.hidden = true; action.fn(); } }, action.label) : '');
+    t.classList.toggle('act', !!action); t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, action ? 5000 : 3200);
   }
+  const reducedMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /* ---------- Sheet in stile iOS (fase 2 UI, 4 dic) ----------
+     Si apre salendo dal basso, ha il grabber e si chiude con uno swipe verso il basso, con un tocco fuori o con Close.
+     Le chiusure fatte dall'utente sono animate; quelle del codice (dopo Save, Move…) restano immediate con ov.remove().
+     Se nel foglio c'è un pulsante Save e qualcosa è stato modificato, chiudere chiede: Save / Discard / Keep editing (HIG). */
   function openSheet(title, body, mid) {
-    const ov = h('div', { class: 'overlay' + (mid ? ' mid' : ''), onclick: e => { if (e.target === ov) ov.remove(); } },
-      h('div', { class: 'sheet' }, h('div', { class: 'row' }, h('h3', { class: 'grow' }, title), mid ? null : btn('Close', () => ov.remove(), 'sm')), body));
+    const ov = h('div', { class: 'overlay' + (mid ? ' mid' : ''), onclick: e => { if (e.target === ov) dismissSheet(ov); } },
+      h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, mid ? null : h('div', { class: 'grabber', 'aria-hidden': 'true' }),
+        h('div', { class: 'row sh-head' }, h('h3', { class: 'grow' }, title), mid ? null : btn('Close', () => dismissSheet(ov), 'sm')), body));
+    const sheet = ov.lastChild, dirty = () => { ov.dataset.dirty = '1'; };
+    sheet.addEventListener('input', dirty, true); sheet.addEventListener('change', dirty, true);
+    if (!mid) swipeDown(ov, sheet);
     document.body.append(ov);
     return ov;
+  }
+  const saveBtnOf = ov => [...ov.querySelectorAll('.sheet button')].find(b => /^Save\b/.test(b.textContent.trim()));
+  /** Chiusura chiesta dall'utente: con modifiche non salvate chiede prima cosa fare. */
+  function dismissSheet(ov) {
+    if (!ov.isConnected || ov.classList.contains('closing')) return;
+    const save = ov.dataset.dirty && saveBtnOf(ov);
+    if (!save) return closeSheet(ov);
+    springBack(ov.lastChild, ov);
+    const ask = openSheet('Unsaved changes', [h('p', {}, 'You changed something in this sheet. Save the changes before closing?'), h('div', { class: 'btns col' },
+      btn('Save', () => { ask.remove(); save.click(); }, 'pri block'), btn('Discard changes', () => { ask.remove(); closeSheet(ov); }, 'danger block'), btn('Keep editing', () => ask.remove(), 'block'))], true);
+  }
+  function closeSheet(ov) {
+    if (!ov.isConnected) return;
+    const sheet = ov.lastChild;
+    if (reducedMotion()) return ov.remove();
+    // Parte da dove si trova (anche a metà di uno swipe) e scende fuori dallo schermo; lo sfondo sfuma (CSS .closing).
+    ov.classList.add('closing'); ov.style.backgroundColor = ''; sheet.style.transition = '';
+    let done = false; const end = () => { if (!done) { done = true; ov.remove(); } };
+    sheet.addEventListener('transitionend', end, { once: true }); setTimeout(end, 420); // rete di sicurezza se la transizione non parte
+  }
+  function springBack(sheet, ov) { sheet.style.transition = ''; sheet.style.transform = ''; ov.style.backgroundColor = ''; }
+  /** Swipe verso il basso: parte dal grabber/intestazione, o da qualunque punto se il contenuto è già in cima. */
+  function swipeDown(ov, sheet) {
+    let y0, x0, from, decided, active, dy, lastY, lastT, v;
+    sheet.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1) { active = false; return; }
+      const t = e.touches[0]; y0 = lastY = t.clientY; x0 = t.clientX; lastT = e.timeStamp; dy = 0; v = 0; decided = active = false;
+      from = !!e.target.closest('.grabber, .sh-head') || sheet.scrollTop <= 0;
+    }, { passive: true });
+    sheet.addEventListener('touchmove', e => {
+      if (!from || e.touches.length !== 1) return;
+      const t = e.touches[0], d = t.clientY - y0;
+      if (!decided) {
+        if (Math.abs(d) < 8 && Math.abs(t.clientX - x0) < 8) return;
+        decided = true; active = d > 0 && Math.abs(d) > Math.abs(t.clientX - x0) && (sheet.scrollTop <= 0 || !!e.target.closest('.grabber, .sh-head'));
+        if (active) { const ae = document.activeElement; if (ae && sheet.contains(ae) && ae.blur) ae.blur(); } // la tastiera si chiude, come su iOS
+      }
+      if (!active) return;
+      e.preventDefault();
+      dy = Math.max(0, d); if (e.timeStamp > lastT) { v = (t.clientY - lastY) / (e.timeStamp - lastT); lastY = t.clientY; lastT = e.timeStamp; }
+      sheet.style.transition = 'none'; sheet.style.transform = `translateY(${dy}px)`;
+      ov.style.backgroundColor = `rgba(0,0,0,${(0.55 * Math.max(0, 1 - dy / sheet.offsetHeight)).toFixed(3)})`;
+    }, { passive: false });
+    const end = () => {
+      if (!active) return; active = false;
+      if (dy > sheet.offsetHeight * 0.25 || v > 0.5) dismissSheet(ov); else springBack(sheet, ov);
+    };
+    sheet.addEventListener('touchend', end); sheet.addEventListener('touchcancel', () => { if (active) { active = false; springBack(sheet, ov); } });
   }
   // I dialoghi nativi (confirm/alert) non sono affidabili in una PWA: conferma costruita in pagina.
   function confirmDlg(msg, okLabel) {
@@ -373,6 +434,14 @@
       btn('Copy', async () => { try { await navigator.clipboard.writeText(text); toast('Copied.'); } catch (e) { ta.select(); toast('Select and copy manually.'); } }))]);
   }
   const go = hash => { if (location.hash.slice(1) === hash) render(); else location.hash = hash; };
+  /* Cronologia come in un'app iOS (fase 2 UI): solo le schermate "di dettaglio" (Library, Profile, un viaggio…) si aggiungono
+     alla cronologia, così lo swipe dal bordo di iOS (anche nella web app sulla Home) torna alla schermata madre.
+     Tab, segmented control e giorno del calendario sostituiscono la voce corrente invece di accumularne. */
+  const navStack = [location.hash.slice(1)];
+  let replacing = false;
+  const swap = hash => { if (location.hash.slice(1) === hash) render(); else { replacing = true; location.replace('#' + hash); } };
+  /** "‹ Indietro": se si è arrivati dalla schermata madre si torna davvero indietro, altrimenti la si apre al posto di questa. */
+  const back = parent => { if (navStack.length > 1 && navStack[navStack.length - 2].split('-')[0] === parent) history.back(); else swap(parent); };
 
   /* ---------- Riferimenti alle sessioni ----------
      Una sessione sta in un piano ({p, w, d, si}) oppure è "extra", legata a una data del calendario ({x}).
@@ -479,6 +548,65 @@
       document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
     });
   }
+  /** Swipe a sinistra su un esercizio della giornata (come in Mail/Promemoria): compaiono Move e Remove.
+      Niente "swipe fino in fondo per eliminare": togliere un esercizio è sempre un tocco esplicito, con Undo.
+      Una sola riga aperta alla volta; un tocco altrove la richiude. La maniglia ≡ resta per il riordino. */
+  let swOpen = null;
+  const closeSwipe = () => { if (swOpen) { swOpen.classList.remove('sw-open'); swOpen.style.setProperty('--sx', '0px'); swOpen = null; } };
+  document.addEventListener('touchstart', e => { if (swOpen && !swOpen.contains(e.target)) closeSwipe(); }, { passive: true });
+  function enableSwipe(list, r, s, canMove) {
+    const W = 152; // due azioni da 76
+    for (const row of list.children) {
+      const bi = s.blocks.findIndex(x => x.id === row.dataset.id), b = s.blocks[bi];
+      if (!b || !S.exercises[b.exId]) continue;
+      const name = C.exName(S.exercises[b.exId]);
+      row.classList.add('sw');
+      row.append(h('div', { class: 'sw-acts' },
+        canMove(b) ? h('button', { type: 'button', class: 'sw-move', 'aria-label': 'Move ' + name + ' to another day', onclick: e => { e.stopPropagation(); closeSwipe(); moveSheet(r, bi); } }, 'Move') : null,
+        h('button', { type: 'button', class: 'sw-del', 'aria-label': 'Remove ' + name + ' from the day', onclick: e => {
+          e.stopPropagation(); closeSwipe(); s.blocks.splice(bi, 1); save(); render();
+          toast(name + ' removed.', { label: 'Undo', fn: () => { s.blocks.splice(Math.min(bi, s.blocks.length), 0, b); save(); render(); } });
+        } }, 'Remove')));
+    }
+    let row = null, x0, y0, base, decided, horiz, sx, lastX, lastT, v, moved = false;
+    list.addEventListener('touchstart', e => {
+      moved = false;
+      row = e.touches.length === 1 && !e.target.closest('[data-grip], .sw-acts') ? e.target.closest('.blk.sw') : null;
+      if (!row) return;
+      const t = e.touches[0]; x0 = lastX = t.clientX; y0 = t.clientY; lastT = e.timeStamp; v = 0; decided = horiz = false;
+      base = row === swOpen ? -row.querySelector('.sw-acts').offsetWidth : 0; sx = base;
+    }, { passive: true });
+    list.addEventListener('touchmove', e => {
+      if (!row || e.touches.length !== 1) return;
+      const t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+      if (!decided) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        decided = true; horiz = Math.abs(dx) > Math.abs(dy) * 1.2 && (dx < 0 || base < 0);
+        if (horiz && swOpen && swOpen !== row) closeSwipe();
+      }
+      if (!horiz) return;
+      e.preventDefault(); moved = true;
+      const w = row.querySelector('.sw-acts').offsetWidth || W;
+      let x = base + dx; if (x < -w) x = -w - (-w - x) / 3; // oltre le azioni: resistenza elastica
+      sx = Math.min(0, x); if (e.timeStamp > lastT) { v = (t.clientX - lastX) / (e.timeStamp - lastT); lastX = t.clientX; lastT = e.timeStamp; }
+      row.classList.add('sw-drag'); row.style.setProperty('--sx', sx + 'px');
+    }, { passive: false });
+    const end = () => {
+      if (moved) setTimeout(() => { moved = false; }, 350); // il click sintetico arriva subito dopo; un click più tardi (es. VoiceOver) passa
+      if (!row || !horiz) { row = null; return; }
+      const w = row.querySelector('.sw-acts').offsetWidth || W;
+      row.classList.remove('sw-drag');
+      if (sx < -w / 2 || v < -0.5) { row.classList.add('sw-open'); row.style.setProperty('--sx', -w + 'px'); swOpen = row; }
+      else { row.classList.remove('sw-open'); row.style.setProperty('--sx', '0px'); if (swOpen === row) swOpen = null; }
+      row = null;
+    };
+    list.addEventListener('touchend', end); list.addEventListener('touchcancel', end);
+    // Dopo uno swipe il "click" sintetico non deve aprire la scheda; su una riga aperta il tocco la richiude soltanto.
+    list.addEventListener('click', e => {
+      const rw = e.target.closest('.blk.sw');
+      if (moved || (rw && rw === swOpen && !e.target.closest('.sw-acts'))) { e.stopPropagation(); e.preventDefault(); moved = false; if (rw === swOpen) closeSwipe(); }
+    }, true);
+  }
   /** Aggiunge alla sessione un'istanza nuova dell'esercizio, a partire da un modello (standard, personale o test). */
   function addBlock(s, tpl) {
     const e = { id: C.uid(), ...JSON.parse(JSON.stringify(tpl)) }, minutes = C.intervalMinutes(e.interval) || e.minutes || 10;
@@ -514,7 +642,7 @@
     const logged = new Map(l ? l.blocks.filter(x => x.bid).map(x => [x.bid, x]) : []), ids = new Set(s.blocks.map(b => b.id));
     const list = h('div', {}, s.blocks.map((b, bi) => blockRow(b, edit ? () => blockSheet(r, bi) : null, edit, run, logged.has(b.id) ? loggedLine(logged.get(b.id), () => editRecord(r, b, logged.get(b.id))) : null)));
     const gone = l ? l.blocks.filter(x => !x.bid || !ids.has(x.bid)) : [];
-    if (edit) enableDrag(list, s);
+    if (edit) { enableDrag(list, s); enableSwipe(list, r, s, b => !logged.has(b.id)); }
     return h('div', { class: 'card' },
       h('div', { class: 'row' }, h('div', { class: 'grow big', style: 'font-size:17px' }, s.title || 'Training'),
         done ? h('span', { class: 'tag ok' }, today && doneIds.size < s.blocks.length ? `${doneIds.size} of ${s.blocks.length} done` : 'Done') : null, h('span', { class: 'tag' }, C.sessionMinutes(s) + ' min')),
@@ -568,7 +696,7 @@
   /* ---------- Home ---------- */
   // Home: Today | Week (come Lattice); la scelta resta finché non si cambia
   const homeHead = (t, cur) => [h('div', { class: 'sub', style: 'text-transform:capitalize' }, `${WD_FULL[wdIdx(t)]} ${fmtDate(t)}`), h('h1', {}, 'Home'),
-    seg([['home', 'Today'], ['week', 'Week']], cur, k => { try { localStorage.setItem(KEY + '.homeTab', k); } catch (e) { /* solo comodità */ } location.hash = k; })];
+    seg([['home', 'Today'], ['week', 'Week']], cur, k => { try { localStorage.setItem(KEY + '.homeTab', k); } catch (e) { /* solo comodità */ } swap(k); })];
   function viewHome() {
     const t = C.todayISO(), refs = refsOn(t), out = homeHead(t, 'home');
     if (rescued) out.push(h('div', { class: 'card' }, h('div', { class: 'sub' }, 'The saved data could not be read, so the app started empty. A copy of the old data was kept: export it and send it to whoever develops the app.'),
@@ -591,7 +719,7 @@
       Si scorre di settimana in settimana; un giorno si apre nel calendario, dove si modifica. */
   function viewWeek(args) {
     const t = C.todayISO(), mon = C.mondayOf(C.validISO(args.join('-')) || t), days = [0, 1, 2, 3, 4, 5, 6].map(i => C.addDays(mon, i));
-    const goWeek = iso => { location.hash = iso === C.mondayOf(t) ? 'week' : 'week-' + iso; };
+    const goWeek = iso => swap(iso === C.mondayOf(t) ? 'week' : 'week-' + iso);
     // Programma della settimana: "Karma - Fase 1 · Week 2 of 4" (il primo che ha giorni visibili in questa settimana)
     const plan = S.plans.map(p => ({ p, pos: days.map(d => C.locate(p, d)).find(Boolean) })).find(x => x.pos);
     const m0 = C.fromISO(mon), m6 = C.fromISO(days[6]);
@@ -696,13 +824,13 @@
       const d = C.fromISO(iso);
       return h('button', { type: 'button', class: 'cal-d' + (iso.slice(0, 7) === calMonth.slice(0, 7) ? '' : ' out') + (iso === t ? ' today' : '') + (iso === calSel ? ' sel' : ''),
         'aria-label': `${WD_FULL[wdIdx(iso)]} ${d.getDate()} ${MONTHS_FULL[d.getMonth()]}` + (cats.length ? ': ' + cats.map(c => (C.SECTIONS[c.sec] || 'Other') + (c.done ? ' done' : ' planned')).join(', ') : ''), 'aria-pressed': iso === calSel ? 'true' : 'false',
-        onclick: () => go('calendar-' + iso) }, d.getDate(), h('span', { class: 'dots' }, dots));
+        onclick: () => swap('calendar-' + iso) }, d.getDate(), h('span', { class: 'dots' }, dots));
     };
     // Le registrazioni si vedono già nella giornata sopra (✓ sotto ogni esercizio): qui solo quelle senza giornata, es. di un programma eliminato
     const refs = refsOn(calSel), shown = new Set(refs.map(r => sessOf(r).id)), logs = S.logs.filter(l => l.date === calSel && !shown.has(l.sid));
     return [h('h1', {}, 'Calendar'),
       h('div', { class: 'week' }, btn('‹', () => shift(-1), 'sm'), h('div', { class: 't big', style: 'font-size:17px;text-transform:capitalize' }, `${MONTHS_FULL[first.getMonth()]} ${first.getFullYear()}`),
-        btn('Today', () => { calMonth = t.slice(0, 7) + '-01'; go('calendar-' + t); }, 'sm'), btn('›', () => shift(1), 'sm')),
+        btn('Today', () => { calMonth = t.slice(0, 7) + '-01'; swap('calendar-' + t); }, 'sm'), btn('›', () => shift(1), 'sm')),
       h('div', { class: 'cal' }, ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => h('div', { class: 'wh' }, x)), cells.map(cell)),
       h('h2', { style: 'margin-top:18px;text-transform:capitalize' }, `${WD_FULL[wdIdx(calSel)]} ${fmtDate(calSel)}`),
       refs.length ? refs.map(r => sessionCard(r, true)) : restCard(calSel, true),
@@ -1002,7 +1130,7 @@
       list.replaceChildren(...(nodes.length ? nodes : [h('p', { class: 'sub' }, 'No results.')]));
     };
     fill();
-    return [h('div', { class: 'row' }, btn('‹ More', () => { location.hash = 'more'; }, 'sm'), btn('+ New', () => customSheet(null), 'sm pri right')),
+    return [h('div', { class: 'row' }, btn('‹ More', () => back('more'), 'sm'), btn('+ New', () => customSheet(null), 'sm pri right')),
       h('h1', { style: 'margin-top:10px' }, 'Exercises'), h('div', { class: 'sub' }, 'Base exercises only have a name. Sets, times, reps and loads are parameters you set on each day.'),
       h('div', { style: 'margin-top:10px' }, q), h('div', { class: 'card' }, list)];
   }
@@ -1036,7 +1164,7 @@
     return changed;
   }
   /* ---------- Analisi ---------- */
-  const anHead = cur => [h('h1', {}, 'Analytics'), seg([['analytics', 'Charts'], ['tests', 'Tests and maxes']], cur, k => { location.hash = k; })];
+  const anHead = cur => [h('h1', {}, 'Analytics'), seg([['analytics', 'Charts'], ['tests', 'Tests and maxes']], cur, k => swap(k))];
   const chartCard = (title, sub, ...nodes) => h('div', { class: 'card' }, h('div', { class: 'ct' }, title), sub ? h('div', { class: 'sub' }, sub) : null, nodes);
   /** Sezione della libreria a cui appartiene un esercizio (per il tempo per categoria). */
   /** Categoria di un esercizio: quella della libreria per gli standard e i test (dita), altrimenti quella scelta. */
@@ -1226,7 +1354,7 @@
   const noteLine = n => `[${n.at.slice(0, 16).replace('T', ' ')} · ${n.where} · v${n.version}] ${n.text}`;
   function viewNotes() {
     const notes = [...S.notes].reverse();
-    return [h('div', { class: 'row' }, btn('‹ More', () => go('more'), 'sm'), btn('+ Note', noteSheet, 'sm pri right')),
+    return [h('div', { class: 'row' }, btn('‹ More', () => back('more'), 'sm'), btn('+ Note', noteSheet, 'sm pri right')),
       h('h1', { style: 'margin-top:10px' }, 'Notebook'), h('div', { class: 'sub' }, 'Notes taken while you use the app. Export them to hand them to whoever develops it.'),
       notes.length ? h('div', { class: 'btns' }, btn('Export list', () => exportSheet('Notebook', `allenamento-notes-${C.todayISO()}.txt`, notes.map(noteLine).reverse().join('\n')), 'sm pri'),
         btn('Clear', async () => { if (await confirmDlg(`Delete all ${notes.length} notes?`, 'Clear')) { S.notes = []; save(); render(); } }, 'sm danger')) : null,
@@ -1264,7 +1392,7 @@
   }
   function viewDiag() {
     const report = () => [`Allenamento v${VERSION}`, navigator.userAgent, ...(diag || []).map(x => `${x.ok === true ? 'OK ' : x.ok === false ? 'NO ' : '?? '} ${x.name}: ${x.detail}`)].join('\n');
-    return [h('div', { class: 'row' }, btn('‹ More', () => go('more'), 'sm')), h('h1', { style: 'margin-top:10px' }, 'Diagnostics'),
+    return [h('div', { class: 'row' }, btn('‹ More', () => back('more'), 'sm')), h('h1', { style: 'margin-top:10px' }, 'Diagnostics'),
       h('div', { class: 'sub' }, 'Checks on this device the things that cannot be tested in the lab. Run it from the app opened from the Home Screen.'),
       h('div', { class: 'btns' }, btn('Run the checks', runDiag, 'pri'), diag ? btn('Copy report', () => exportSheet('Report', 'allenamento-diagnostics.txt', report()), '') : null),
       diag ? h('div', { class: 'card' }, diag.map(x => h('div', { class: 'blk' }, h('span', { class: 'tag ' + (x.ok === true ? 'ok' : x.ok === false ? 'bad' : 'ac') }, x.ok === true ? 'OK' : x.ok === false ? 'No' : 'Warning'),
@@ -1304,7 +1432,7 @@
       h('span', { class: 'tag ' + cls }, tag));
     // l'anno solo quando non è quello corrente: programmi passati e futuri non si confondono
     const sec = (title, list, tag, cls) => list.length ? [h('h2', {}, title), h('div', { class: 'card' }, list.map(p => row(p, tag, cls)))] : null;
-    return [h('div', { class: 'row' }, btn('‹ More', () => go('more'), 'sm')), h('h1', {}, 'Programmes'),
+    return [h('div', { class: 'row' }, btn('‹ More', () => back('more'), 'sm')), h('h1', {}, 'Programmes'),
       h('p', { class: 'sub' }, 'A programme is a set of training days: import it, choose when it starts and find it in the calendar. Deleting one keeps what you logged.'),
       h('div', { class: 'btns' }, fileBtn('Import programme (.yaml)')),
       sec('In progress', g.now, 'In progress', 'ts-confirmed'), sec('Upcoming', g.next, 'Upcoming', 'ts-idea'), sec('Past', g.past, 'Past', 'ts-done'),
@@ -1333,7 +1461,7 @@
       S.profile.height = hh; S.profile.ape = a;
       save(); render(); toast('Saved.');
     };
-    return [h('div', { class: 'row' }, btn('‹ More', () => go('more'), 'sm')), h('h1', {}, 'Profile'),
+    return [h('div', { class: 'row' }, btn('‹ More', () => back('more'), 'sm')), h('h1', {}, 'Profile'),
       h('div', { class: 'card' },
         field('Body weight (kg)', weight),
         h('p', { class: 'sub', style: 'margin-top:-4px' }, p.weight != null ? `Last value on ${fmtDate(p.weightDate)}. Used to compute the kg of hangs.` : 'Used to compute the kg of hangs: without it they cannot be calculated.'),
@@ -1515,9 +1643,9 @@
   }
   function viewTrip(args) {
     const t = tripById(args.join('-'));
-    if (!t) return [h('h1', {}, 'Trip not found'), btn('‹ Trips', () => go('trips'), 'sm')];
+    if (!t) return [h('h1', {}, 'Trip not found'), btn('‹ Trips', () => back('trips'), 'sm')];
     const when = whenTrip(t), pr = C.tripProgress(t);
-    return [h('div', { class: 'row' }, btn('‹ Trips', () => go('trips'), 'sm'), btn('Edit', () => tripSheet(t), 'sm right')),
+    return [h('div', { class: 'row' }, btn('‹ Trips', () => back('trips'), 'sm'), btn('Edit', () => tripSheet(t), 'sm right')),
       h('h1', { class: 'trip-h' }, t.name),
       h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, statusTag(t), h('span', { class: 'sub' }, [t.place, fmtTrip(t), when].filter(Boolean).join(' · '))),
       t.notes ? h('p', { class: 'trip-notes' }, t.notes) : null,
@@ -1995,12 +2123,17 @@
   }
   let lastView = (location.hash.slice(1) || 'home').split('-')[0];
   window.addEventListener('hashchange', () => {
+    const now = location.hash.slice(1);
+    if (navStack.length > 1 && navStack[navStack.length - 2] === now) navStack.pop(); else if (replacing) navStack[navStack.length - 1] = now; else navStack.push(now);
+    replacing = false;
     for (const o of document.querySelectorAll('.overlay')) o.remove();
     const view = (location.hash.slice(1) || 'home').split('-')[0];
     if (view !== lastView || view !== 'calendar') window.scrollTo(0, 0); // nel calendario cambiare giorno non deve riportare in cima
     lastView = view;
     render();
   });
+  // La tab bar cambia sezione senza riempire la cronologia (come le tab di iOS)
+  $('tabs').addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; e.preventDefault(); swap(a.getAttribute('href').slice(1)); });
   wirePlayer();
   render();
   cloudRetry();

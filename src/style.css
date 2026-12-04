@@ -337,3 +337,30 @@ input[switch]{accent-color:var(--ac);margin:0;flex:none}
 .card input:not([type=checkbox]):not([type=radio]):not([type=file]),.card select,.card textarea,.sheet input:not([type=checkbox]):not([type=radio]):not([type=file]),.sheet select,.sheet textarea{background:var(--fill)}
 /* Switch su una riga alta 44 (la label intera è l'area toccabile) */
 .sw-row{display:flex;align-items:center;gap:12px;min-height:44px;color:var(--tx)}
+/* ---------- Fase 2 UI (4 dic): sheet iOS — sale dal basso, grabber, swipe giù per chiudere ---------- */
+.overlay{animation:ov-in .3s ease;transition:background-color .3s ease}
+.overlay.closing{background:rgba(0,0,0,0);pointer-events:none}
+.sheet{animation:sh-in .45s cubic-bezier(.32,.72,0,1);overscroll-behavior:contain;transition:transform .32s cubic-bezier(.32,.72,0,1),opacity .2s ease;will-change:transform}
+.overlay.closing .sheet{transform:translateY(105%)!important}
+.overlay.mid .sheet{animation:mid-in .25s cubic-bezier(.32,.72,0,1)}
+.overlay.mid.closing .sheet{transform:scale(.96)!important;opacity:0}
+.grabber{width:36px;height:5px;border-radius:3px;background:rgba(235,235,245,.3);margin:-10px auto 6px;position:relative}
+.grabber::before{content:"";position:absolute;inset:-14px -60px} /* area di presa più ampia del segno */
+.sh-head{touch-action:none}
+.btns.col{flex-direction:column;align-items:stretch}
+@keyframes ov-in{from{background:rgba(0,0,0,0)}}
+@keyframes sh-in{from{transform:translateY(100%)}}
+@keyframes mid-in{from{transform:scale(1.06);opacity:0}}
+#toast.act{pointer-events:auto;display:flex;align-items:center;gap:14px;padding:6px 6px 6px 16px}
+.toast-act{background:var(--fill);color:var(--ac);border:0;border-radius:99px;min-height:36px;padding:0 14px;font:inherit;font-weight:600}
+@media (prefers-reduced-motion:reduce){.overlay,.sheet,.overlay.mid .sheet{animation:none;transition:none}}
+/* ---------- Fase 2 UI: swipe a sinistra sugli esercizi (Move / Remove) ---------- */
+.blk.sw{position:relative;overflow:hidden;--sx:0px;touch-action:pan-y}
+.blk.sw>*:not(.sw-acts){transform:translateX(var(--sx));transition:transform .3s cubic-bezier(.32,.72,0,1)}
+.blk.sw.sw-drag>*{transition:none!important}
+.sw-acts{position:absolute;top:0;bottom:0;right:0;display:flex;transform:translateX(calc(100% + var(--sx)));transition:transform .3s cubic-bezier(.32,.72,0,1),visibility 0s .3s;visibility:hidden}
+.blk.sw.sw-open .sw-acts,.blk.sw.sw-drag .sw-acts{visibility:visible;transition-delay:0s}
+.sw-acts button{width:76px;border:0;color:#fff;font:inherit;font-size:15px;font-weight:600}
+.sw-move{background:#3a82f7}.sw-del{background:#e5484d}
+.blk.sw.drag{overflow:visible}
+@media (prefers-reduced-motion:reduce){.blk.sw>*,.sw-acts{transition:none}}
