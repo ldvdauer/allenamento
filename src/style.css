@@ -364,3 +364,34 @@ input[switch]{accent-color:var(--ac);margin:0;flex:none}
 .sw-move{background:#3a82f7}.sw-del{background:#e5484d}
 .blk.sw.drag{overflow:visible}
 @media (prefers-reduced-motion:reduce){.blk.sw>*,.sw-acts{transition:none}}
+/* ---------- Fase 3 UI (4 dic): movimento ---------- */
+/* Transizioni tra schermate: si anima solo il contenuto; tab bar e fogli restano fermi */
+#view{view-transition-name:view}
+#tabs{view-transition-name:tabs}
+::view-transition-group(view){animation-duration:.38s;animation-timing-function:cubic-bezier(.32,.72,0,1)}
+::view-transition-old(view),::view-transition-new(view){animation-duration:.38s;animation-timing-function:cubic-bezier(.32,.72,0,1);mix-blend-mode:normal}
+html[data-vt=push]::view-transition-old(view){animation-name:vt-out-left}
+html[data-vt=push]::view-transition-new(view){animation-name:vt-in-right}
+html[data-vt=pop]::view-transition-old(view){animation-name:vt-out-right}
+html[data-vt=pop]::view-transition-new(view){animation-name:vt-in-left}
+html[data-vt=fade]::view-transition-group(view){animation-duration:.22s}
+html[data-vt=fade]::view-transition-old(view){animation:vt-fade-out .18s ease both}
+html[data-vt=fade]::view-transition-new(view){animation:vt-fade-in .22s ease both}
+@keyframes vt-in-right{from{transform:translateX(100%)}}
+@keyframes vt-out-left{to{transform:translateX(-30%);opacity:.6}}
+@keyframes vt-in-left{from{transform:translateX(-30%);opacity:.6}}
+@keyframes vt-out-right{to{transform:translateX(100%)}}
+@keyframes vt-fade-out{to{opacity:0}}
+@keyframes vt-fade-in{from{opacity:0}}
+/* Tab bar ridotta: solo icone, più stretta e più bassa; ogni voce resta toccabile (≥44) */
+#tabs{transition:max-width .35s cubic-bezier(.32,.72,0,1),padding .35s cubic-bezier(.32,.72,0,1)}
+#tabs a{transition:min-height .35s cubic-bezier(.32,.72,0,1),transform .14s ease,background-color .14s ease}
+#tabs a span{display:block;max-height:16px;overflow:hidden;transition:max-height .3s ease,opacity .2s ease}
+#tabs.mini{max-width:300px;padding:3px}
+#tabs.mini a{min-height:44px}
+#tabs.mini a span{max-height:0;opacity:0}
+#tabs.mini a svg{margin-bottom:0}
+/* Avviso: entra dall'alto con una piccola molla */
+#toast:not([hidden]){animation:toast-in .42s cubic-bezier(.34,1.56,.64,1)}
+@keyframes toast-in{from{transform:translate(-50%,-140%);opacity:0}}
+@media (prefers-reduced-motion:reduce){#tabs,#tabs a,#tabs a span{transition:none}#toast:not([hidden]){animation:none}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}

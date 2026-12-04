@@ -11,6 +11,7 @@ const ok = (c, msg) => { if (!c) throw new Error('FALLITO: ' + msg); console.log
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function page(setup) {
   const pg = await b.newPage(); await pg.setViewport({ width: 390, height: 844 });
+  await pg.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]); // logica, non animazioni (vedi e2e-gestures.mjs)
   pg.on('pageerror', e => { throw new Error('pageerror ' + e.message); });
   await pg.evaluateOnNewDocument(() => { const RD = Date, t0 = new RD(2026, 10, 24, 21, 0, 0).getTime(), s = RD.now();
     class D extends RD { constructor(...a) { if (a.length) super(...a); else super(t0 + (RD.now() - s)); } static now() { return t0 + (RD.now() - s); } } window.Date = D; });
