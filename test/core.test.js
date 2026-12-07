@@ -490,6 +490,8 @@ test('presa: grip, edge e hands negli esercizi Fingers, testo e YAML', () => {
   assert.deepEqual(a.grip, { type: 'f3-open', edge: 20 });
   assert.equal(C.gripText(a), '20 mm · Open hand 3 fingers');
   assert.equal(C.gripText(b), '22 mm · Half crimp · one hand');
+  assert.deepEqual(C.gripParts(b), [{ k: 'edge', label: '22 mm' }, { k: 'grip', label: 'Half crimp' }, { k: 'hands', label: 'One hand' }], 'chip della presa: tacca, presa, mani');
+  assert.deepEqual(C.gripParts({}), []);
   for (const [v, k] of [['Half crimp', 'half-crimp'], ['half-crimp', 'half-crimp'], ['F3 half crimp', 'f3-half'], ['open', 'open'], ['2 fingers front', 'f2-front'], ['boh', null]]) assert.equal(C.gripKey(v), k, v);
   const text = C.exportYaml(r.plan, Object.fromEntries(r.exercises.map(e => [e.id, e])));
   assert.match(text, /grip: Open hand 3 fingers\n {8}edge: 20\n/);

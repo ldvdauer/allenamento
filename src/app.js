@@ -515,15 +515,32 @@
     }
     return out.join(' · ');
   }
-  // Il titolo è sempre il nome della libreria (C.exName): la riga sotto ha solo parametri e superficie.
-  const exLine = e => [C.gripText(e), C.describe(e), e.surface ? surfName(e.surface) : ''].filter(Boolean).join(' · ');
+  // Il titolo è sempre il nome della libreria (C.exName): sotto, i chip dell'impostazione (presa, tacca, mani, superficie)
+  // e poi la riga con serie, tempi e carico. I chip rendono subito visibile come si prende la presa (richiesta di Leo, 7 dic).
+  const exLine = e => C.describe(e);
+  const NS = 'http://www.w3.org/2000/svg';
+  /** Piccola icona SVG (path in un riquadro 16×16) per i chip. */
+  const ico = d => { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 16 16'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'chip-i');
+    const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); s.append(p); return s; };
+  const ICONS = {
+    edge: 'M1 4.5h10.5v3H6.5V14H1z', // profilo di una tacca: la parte orizzontale è la profondità
+    grip: 'M3 9V5.5a1.2 1.2 0 0 1 2.4 0V8M5.4 8V3.8a1.2 1.2 0 0 1 2.4 0V8M7.8 8V4.3a1.2 1.2 0 0 1 2.4 0V8.5M10.2 8.5V6a1.2 1.2 0 0 1 2.4 0v3.5c0 2.6-1.9 4.5-4.5 4.5H7.4C5 14 3 12 3 9.5', // dita
+    hands: 'M8 2.5v11M5.5 5 8 2.5 10.5 5', // una mano sola: freccia singola
+    surf: 'M1.5 13.5 6 5l3 5 2-3 3.5 6.5z', // parete
+  };
+  /** Chip dei parametri impostabili dell'esercizio. `big` = versione del timer. */
+  function paramChips(ex, big) {
+    const parts = [...C.gripParts(ex), ...(ex && ex.surface ? [{ k: 'surf', label: surfName(ex.surface) }] : [])];
+    if (!parts.length) return null;
+    return h('div', { class: 'chips' + (big ? ' big' : ''), role: 'list', 'aria-label': 'Setup' }, parts.map(p => h('span', { class: 'chip c-' + p.k, role: 'listitem' }, ico(ICONS[p.k]), p.label)));
+  }
   function blockRow(b, onclick, drag, run, extra) {
     const ex = S.exercises[b.exId];
     const grip = drag ? h('span', { class: 'grip', 'data-grip': '', role: 'img', 'aria-label': 'Drag to reorder', onclick: e => e.stopPropagation() }, '≡') : null;
     if (!ex) return h('div', { class: 'blk', 'data-id': b.id }, grip, h('span', { class: 'p' }, 'Exercise removed'));
     const hint = loadHint(ex);
     return h('div', { class: 'blk', 'data-id': b.id, onclick, style: onclick ? 'cursor:pointer' : null }, grip,
-      h('div', { class: 'grow' }, h('div', { class: 'n' }, catBar(exSection(ex)), C.exName(ex)), exLine(ex) ? h('div', { class: 'p' }, exLine(ex)) : null, hint ? h('div', { class: 'kg' }, hint) : null, b.note ? h('div', { class: 'p note' }, b.note) : null, extra || null),
+      h('div', { class: 'grow' }, h('div', { class: 'n' }, catBar(exSection(ex)), C.exName(ex)), paramChips(ex), exLine(ex) ? h('div', { class: 'p' }, exLine(ex)) : null, hint ? h('div', { class: 'kg' }, hint) : null, b.note ? h('div', { class: 'p note' }, b.note) : null, extra || null),
       h('div', { class: 'm' }, b.minutes + ' min', run ? run(b) : null));
   }
   /** Riordino per trascinamento dalla maniglia: la riga segue il dito, l'ordine si salva al rilascio. */
@@ -1788,7 +1805,8 @@
       : st.per ? `Set ${st.set} of ${st.sets}` + (repBig ? '' : ` · rep ${st.rep} of ${st.per}`)
         : `${ex && C.isSided(ex.interval) ? 'Set' : 'Round'} ${st.round} of ${st.rounds}`;
     // Parametri dell'esercizio (lato, presa, tacca, mani, % del massimale); la nota del giorno sotto, più piccola
-    $('p-cue').textContent = [st.cue, C.gripText(ex), ex && ex.load && ex.load.pct != null && !ex.load.test ? ex.load.pct + '% max' : ''].filter(Boolean).join(' · ');
+    $('p-cue').textContent = [st.cue, ex && ex.load && ex.load.pct != null && !ex.load.test ? ex.load.pct + '% max' : ''].filter(Boolean).join(' · ');
+    $('p-chips').replaceChildren(...(ex ? [paramChips(ex, true)].filter(Boolean) : [])); // presa, tacca, mani: in evidenza anche durante l'esecuzione
     $('p-note').textContent = P.b.note || '';
     // kg in grande: quelli della riga della tabella (modificabili lì), altrimenti i previsti dai parametri — % del
     // massimale o kg scritti a mano (nota di Leo del 2 dic: i kg scritti nei parametri non comparivano)

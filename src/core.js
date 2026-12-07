@@ -136,6 +136,8 @@ review|other|Attempt review|10|`.split('\n').map(line => {
     f3open: 'f3-open', openhand3fingers: 'f3-open', open3: 'f3-open', '3fingeropen': 'f3-open', f3halfcrimp: 'f3-half', halfcrimp3fingers: 'f3-half', f3hc: 'f3-half', f3crimp: 'f3-half',
     '2fingersfront': 'f2-front', f2front: 'f2-front', '2fingersmiddle': 'f2-middle', f2middle: 'f2-middle', '2fingersback': 'f2-back', f2back: 'f2-back', sloper: 'sloper', pinch: 'pinch' };
   const gripKey = v => { const t = String(v == null ? '' : v).toLowerCase().replace(/[\s_-]/g, ''); return GRIPS[v] ? v : GRIP_ALIASES[t] || Object.keys(GRIPS).find(k => GRIPS[k].toLowerCase().replace(/[\s_-]/g, '') === t) || null; };
+  /** Parti della presa per i "chip" dell'interfaccia (7 dic): tacca, tipo di presa, mani; [] se l'esercizio non ha presa. */
+  const gripParts = e => { const g = e && e.grip; if (!g) return []; return [g.edge ? { k: 'edge', label: g.edge + ' mm' } : null, GRIPS[g.type] ? { k: 'grip', label: GRIPS[g.type] } : null, g.hands === 1 ? { k: 'hands', label: 'One hand' } : null].filter(Boolean); };
   /** "20 mm · Half crimp · one hand": vuoto se l'esercizio non ha presa. */
   const gripText = e => { const g = e && e.grip; if (!g) return ''; return [g.edge ? g.edge + ' mm' : '', GRIPS[g.type] || '', g.hands === 1 ? 'one hand' : ''].filter(Boolean).join(' · '); };
   /** Nome mostrato: per un esercizio standard quello della libreria, altrimenti quello scritto (esercizi personali e test). */
@@ -1021,7 +1023,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
   }
 
   return {
-    CLIMBING, LEGACY_SECTION, slotOf, blockSection, timeBySection, weeklyGroups, describe, leftoverNote, splitCues, fmtRest, PAIRS, refKeys, LEGACY_NAMES, normSide, firstOffset, firstSessionDate, planEnd, planShownStart, inWindow, overlapping, lastSession, startForFirst, recordsOf, lastRecord, nextLoad, TEST_TEMPLATES, testLabel, SECTIONS, LIBRARY, STD, stdVariant, matchStd, exName, GRIPS, gripKey, gripText,
+    CLIMBING, LEGACY_SECTION, slotOf, blockSection, timeBySection, weeklyGroups, describe, gripParts, leftoverNote, splitCues, fmtRest, PAIRS, refKeys, LEGACY_NAMES, normSide, firstOffset, firstSessionDate, planEnd, planShownStart, inWindow, overlapping, lastSession, startForFirst, recordsOf, lastRecord, nextLoad, TEST_TEMPLATES, testLabel, SECTIONS, LIBRARY, STD, stdVariant, matchStd, exName, GRIPS, gripKey, gripText,
     DAY_TYPES, PERIODS, SLOTS, fmtLoads, GRADES, ROUTE_GRADES, gradeList, GRADE_SCALES, gradeIdx, fmtGrade, DEFAULT_SURFACES, inferSurface, validISO, uid, toISO, fromISO, todayISO, addDays, diffDays, mondayOf,
     inferLoad, loadKey, loadKg, planKg, pctFor, latestMaxes, fmtKg, cycle, cueAt, intervalMinutes, buildSteps, normInterval, isSided, switchOf, toSeries, sidesToSeries, SWITCH_DEFAULT, sessionDates, deletePlan, relinkLogs, mergeLogs, exKey, pullupsMerge,
     importYaml, exportYaml, parseDuration, parseWeeks, fmtWeeks, testExercise, YAML_REFS, locate, dateOf, sessionMinutes, cloneSession, validState,

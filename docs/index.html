@@ -421,6 +421,18 @@ html[data-vt=fade]::view-transition-new(view){animation:vt-fade-in .22s ease bot
   #p-table .stp-v,#p-table .stp-in{font-size:16px}
   #player .ctl,#player.tbl .ctl{gap:6px}#player .ctl .btn,#player.tbl .ctl .btn{white-space:nowrap;padding:0 10px;font-size:15px;min-width:0} /* "‹ Back" e "+30 s" su una riga */
 }
+/* ---------- Chip dei parametri (7 dic): presa, tacca, mani, superficie ben visibili ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.chip{display:inline-flex;align-items:center;gap:5px;min-height:26px;padding:0 10px 0 8px;border-radius:99px;font-size:13px;font-weight:600;line-height:1;background:var(--fill);color:var(--tx);white-space:nowrap}
+.chip-i{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.chip.c-edge{background:rgba(196,150,255,.16);color:#d2b4ff;font-variant-numeric:tabular-nums}
+.chip.c-edge .chip-i{fill:currentColor;stroke:none}
+.chip.c-grip{background:rgba(90,160,255,.16);color:#9cc4ff}
+.chip.c-hands{background:rgba(255,184,77,.16);color:#ffc773}
+.chip.c-surf{background:var(--fill);color:var(--tx)}
+.chip.c-surf .chip-i{fill:currentColor;stroke:none;opacity:.8}
+#p-chips .chips{justify-content:center;margin:8px 0 2px}
+.chips.big .chip{min-height:32px;font-size:15px;padding:0 12px 0 10px}.chips.big .chip-i{width:16px;height:16px}
 </style>
 </head>
 <body>
@@ -441,6 +453,7 @@ html[data-vt=fade]::view-transition-new(view){animation:vt-fade-in .22s ease bot
   <div class="clock" id="p-clock">0</div>
   <div class="unit" id="p-unit"></div>
   <div class="cue" id="p-cue"></div>
+  <div id="p-chips"></div>
   <div class="pnote" id="p-note"></div>
   <div class="kg" id="p-kg"></div>
   <div class="nx" id="p-next"></div>
@@ -595,6 +608,8 @@ review|other|Attempt review|10|`.split('\n').map(line => {
     f3open: 'f3-open', openhand3fingers: 'f3-open', open3: 'f3-open', '3fingeropen': 'f3-open', f3halfcrimp: 'f3-half', halfcrimp3fingers: 'f3-half', f3hc: 'f3-half', f3crimp: 'f3-half',
     '2fingersfront': 'f2-front', f2front: 'f2-front', '2fingersmiddle': 'f2-middle', f2middle: 'f2-middle', '2fingersback': 'f2-back', f2back: 'f2-back', sloper: 'sloper', pinch: 'pinch' };
   const gripKey = v => { const t = String(v == null ? '' : v).toLowerCase().replace(/[\s_-]/g, ''); return GRIPS[v] ? v : GRIP_ALIASES[t] || Object.keys(GRIPS).find(k => GRIPS[k].toLowerCase().replace(/[\s_-]/g, '') === t) || null; };
+  /** Parti della presa per i "chip" dell'interfaccia (7 dic): tacca, tipo di presa, mani; [] se l'esercizio non ha presa. */
+  const gripParts = e => { const g = e && e.grip; if (!g) return []; return [g.edge ? { k: 'edge', label: g.edge + ' mm' } : null, GRIPS[g.type] ? { k: 'grip', label: GRIPS[g.type] } : null, g.hands === 1 ? { k: 'hands', label: 'One hand' } : null].filter(Boolean); };
   /** "20 mm · Half crimp · one hand": vuoto se l'esercizio non ha presa. */
   const gripText = e => { const g = e && e.grip; if (!g) return ''; return [g.edge ? g.edge + ' mm' : '', GRIPS[g.type] || '', g.hands === 1 ? 'one hand' : ''].filter(Boolean).join(' · '); };
   /** Nome mostrato: per un esercizio standard quello della libreria, altrimenti quello scritto (esercizi personali e test). */
@@ -1480,7 +1495,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
   }
 
   return {
-    CLIMBING, LEGACY_SECTION, slotOf, blockSection, timeBySection, weeklyGroups, describe, leftoverNote, splitCues, fmtRest, PAIRS, refKeys, LEGACY_NAMES, normSide, firstOffset, firstSessionDate, planEnd, planShownStart, inWindow, overlapping, lastSession, startForFirst, recordsOf, lastRecord, nextLoad, TEST_TEMPLATES, testLabel, SECTIONS, LIBRARY, STD, stdVariant, matchStd, exName, GRIPS, gripKey, gripText,
+    CLIMBING, LEGACY_SECTION, slotOf, blockSection, timeBySection, weeklyGroups, describe, gripParts, leftoverNote, splitCues, fmtRest, PAIRS, refKeys, LEGACY_NAMES, normSide, firstOffset, firstSessionDate, planEnd, planShownStart, inWindow, overlapping, lastSession, startForFirst, recordsOf, lastRecord, nextLoad, TEST_TEMPLATES, testLabel, SECTIONS, LIBRARY, STD, stdVariant, matchStd, exName, GRIPS, gripKey, gripText,
     DAY_TYPES, PERIODS, SLOTS, fmtLoads, GRADES, ROUTE_GRADES, gradeList, GRADE_SCALES, gradeIdx, fmtGrade, DEFAULT_SURFACES, inferSurface, validISO, uid, toISO, fromISO, todayISO, addDays, diffDays, mondayOf,
     inferLoad, loadKey, loadKg, planKg, pctFor, latestMaxes, fmtKg, cycle, cueAt, intervalMinutes, buildSteps, normInterval, isSided, switchOf, toSeries, sidesToSeries, SWITCH_DEFAULT, sessionDates, deletePlan, relinkLogs, mergeLogs, exKey, pullupsMerge,
     importYaml, exportYaml, parseDuration, parseWeeks, fmtWeeks, testExercise, YAML_REFS, locate, dateOf, sessionMinutes, cloneSession, validState,
@@ -2274,15 +2289,32 @@ review|other|Attempt review|10|`.split('\n').map(line => {
     }
     return out.join(' · ');
   }
-  // Il titolo è sempre il nome della libreria (C.exName): la riga sotto ha solo parametri e superficie.
-  const exLine = e => [C.gripText(e), C.describe(e), e.surface ? surfName(e.surface) : ''].filter(Boolean).join(' · ');
+  // Il titolo è sempre il nome della libreria (C.exName): sotto, i chip dell'impostazione (presa, tacca, mani, superficie)
+  // e poi la riga con serie, tempi e carico. I chip rendono subito visibile come si prende la presa (richiesta di Leo, 7 dic).
+  const exLine = e => C.describe(e);
+  const NS = 'http://www.w3.org/2000/svg';
+  /** Piccola icona SVG (path in un riquadro 16×16) per i chip. */
+  const ico = d => { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 16 16'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'chip-i');
+    const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); s.append(p); return s; };
+  const ICONS = {
+    edge: 'M1 4.5h10.5v3H6.5V14H1z', // profilo di una tacca: la parte orizzontale è la profondità
+    grip: 'M3 9V5.5a1.2 1.2 0 0 1 2.4 0V8M5.4 8V3.8a1.2 1.2 0 0 1 2.4 0V8M7.8 8V4.3a1.2 1.2 0 0 1 2.4 0V8.5M10.2 8.5V6a1.2 1.2 0 0 1 2.4 0v3.5c0 2.6-1.9 4.5-4.5 4.5H7.4C5 14 3 12 3 9.5', // dita
+    hands: 'M8 2.5v11M5.5 5 8 2.5 10.5 5', // una mano sola: freccia singola
+    surf: 'M1.5 13.5 6 5l3 5 2-3 3.5 6.5z', // parete
+  };
+  /** Chip dei parametri impostabili dell'esercizio. `big` = versione del timer. */
+  function paramChips(ex, big) {
+    const parts = [...C.gripParts(ex), ...(ex && ex.surface ? [{ k: 'surf', label: surfName(ex.surface) }] : [])];
+    if (!parts.length) return null;
+    return h('div', { class: 'chips' + (big ? ' big' : ''), role: 'list', 'aria-label': 'Setup' }, parts.map(p => h('span', { class: 'chip c-' + p.k, role: 'listitem' }, ico(ICONS[p.k]), p.label)));
+  }
   function blockRow(b, onclick, drag, run, extra) {
     const ex = S.exercises[b.exId];
     const grip = drag ? h('span', { class: 'grip', 'data-grip': '', role: 'img', 'aria-label': 'Drag to reorder', onclick: e => e.stopPropagation() }, '≡') : null;
     if (!ex) return h('div', { class: 'blk', 'data-id': b.id }, grip, h('span', { class: 'p' }, 'Exercise removed'));
     const hint = loadHint(ex);
     return h('div', { class: 'blk', 'data-id': b.id, onclick, style: onclick ? 'cursor:pointer' : null }, grip,
-      h('div', { class: 'grow' }, h('div', { class: 'n' }, catBar(exSection(ex)), C.exName(ex)), exLine(ex) ? h('div', { class: 'p' }, exLine(ex)) : null, hint ? h('div', { class: 'kg' }, hint) : null, b.note ? h('div', { class: 'p note' }, b.note) : null, extra || null),
+      h('div', { class: 'grow' }, h('div', { class: 'n' }, catBar(exSection(ex)), C.exName(ex)), paramChips(ex), exLine(ex) ? h('div', { class: 'p' }, exLine(ex)) : null, hint ? h('div', { class: 'kg' }, hint) : null, b.note ? h('div', { class: 'p note' }, b.note) : null, extra || null),
       h('div', { class: 'm' }, b.minutes + ' min', run ? run(b) : null));
   }
   /** Riordino per trascinamento dalla maniglia: la riga segue il dito, l'ordine si salva al rilascio. */
@@ -3095,7 +3127,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
         cloudOn() ? [btn('Restore from GitHub', cloudRestore, 'sm'), btn('Disconnect', async () => { if (await confirmDlg('Disconnect GitHub? The token is deleted from this device; backups already uploaded stay in the repository.', 'Disconnect')) { S.settings.gh = null; clearTimeout(cloudTimer); save(); render(); } }, 'sm danger')] : null));
   }
   /* ---------- Taccuino: note al volo durante la prova dell'app, con il contesto per poterle riprodurre ---------- */
-  const VERSION = '20261207.1459';
+  const VERSION = '20261207.1505';
   function noteSheet() {
     const text = h('textarea', { class: 'inp', placeholder: 'What is wrong, or what would you like to be different?' });
     const where = P ? 'timer: ' + P.steps[P.idx].name : (location.hash.slice(1) || 'home');
@@ -3547,7 +3579,8 @@ review|other|Attempt review|10|`.split('\n').map(line => {
       : st.per ? `Set ${st.set} of ${st.sets}` + (repBig ? '' : ` · rep ${st.rep} of ${st.per}`)
         : `${ex && C.isSided(ex.interval) ? 'Set' : 'Round'} ${st.round} of ${st.rounds}`;
     // Parametri dell'esercizio (lato, presa, tacca, mani, % del massimale); la nota del giorno sotto, più piccola
-    $('p-cue').textContent = [st.cue, C.gripText(ex), ex && ex.load && ex.load.pct != null && !ex.load.test ? ex.load.pct + '% max' : ''].filter(Boolean).join(' · ');
+    $('p-cue').textContent = [st.cue, ex && ex.load && ex.load.pct != null && !ex.load.test ? ex.load.pct + '% max' : ''].filter(Boolean).join(' · ');
+    $('p-chips').replaceChildren(...(ex ? [paramChips(ex, true)].filter(Boolean) : [])); // presa, tacca, mani: in evidenza anche durante l'esecuzione
     $('p-note').textContent = P.b.note || '';
     // kg in grande: quelli della riga della tabella (modificabili lì), altrimenti i previsti dai parametri — % del
     // massimale o kg scritti a mano (nota di Leo del 2 dic: i kg scritti nei parametri non comparivano)
