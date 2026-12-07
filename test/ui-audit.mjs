@@ -70,5 +70,44 @@ ok(await pg.evaluate(() => { const t = [...document.querySelectorAll('#view .blk
   'Flash set: 5 serie salvate come 15 round da 3 (timer e riepilogo coerenti)');
 await pg.evaluate(() => document.querySelectorAll('.overlay').forEach(o => o.remove()));
 await pg.evaluate(() => [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.play')).querySelector('.play').click()); await sleep(400); await check('timer');
+// Tabella del timer (bug del 7 dic): con ripetizioni + kg i due stepper uscivano dal bordo destro della riga.
+// Il 7 dic nel backup ci sono Overhead press (reps + kg, L/R) e Pinch block (solo kg, L/R); si prova su tre larghezze di iPhone.
+for (const width of [390, 375, 320]) {
+  const p2 = await b.newPage();
+  await p2.setViewport({ width, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await p2.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  p2.on('pageerror', e => errs.push(e.message));
+  await p2.evaluateOnNewDocument(() => { const RD = Date, t0 = new RD(2026, 11, 7, 10, 0, 0).getTime(), s = RD.now();
+    class D extends RD { constructor(...a) { if (a.length) super(...a); else super(t0 + (RD.now() - s)); } static now() { return t0 + (RD.now() - s); } } window.Date = D; });
+  await p2.goto('file://' + fileURLToPath(new URL('../dist/index.html', import.meta.url))); await sleep(200);
+  await p2.evaluate(s => localStorage.setItem('allenamento.v1', s), readFileSync(BK, 'utf8')); await p2.reload(); await sleep(500);
+  for (const n of ['Overhead press', 'Pinch block']) {
+    await p2.evaluate(n => [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith(n)).querySelector('.play').click(), n); await sleep(400);
+    const bad = await p2.evaluate(() => {
+      const out = [];
+      // i comandi (‹ Back, Skip/Done, Pause, +30 s) devono stare nella larghezza della tabella
+      const tb = document.querySelector('#p-table').getBoundingClientRect();
+      for (const c of document.querySelectorAll('#player .ctl .btn')) { const q = c.getBoundingClientRect(); if (q.width && (q.right > tb.right + 0.5 || q.left < tb.left - 0.5)) out.push(`comando "${c.textContent.trim()}" ${Math.round(q.left)}–${Math.round(q.right)} fuori da ${Math.round(tb.left)}–${Math.round(tb.right)}`); }
+      for (const r of document.querySelectorAll('#p-table .tb-r, #p-table .tb-h')) {
+        const rr = r.getBoundingClientRect();
+        for (const c of r.querySelectorAll('*')) { const cr = c.getBoundingClientRect(); if (cr.width && (cr.right > rr.right + 0.5 || cr.left < rr.left - 0.5)) out.push(`${c.className || c.tagName} ${Math.round(cr.left)}–${Math.round(cr.right)} fuori da ${Math.round(rr.left)}–${Math.round(rr.right)}`); }
+      }
+      // il numero dentro lo stepper non deve essere tagliato (a 320 px "16" diventava "1")
+      for (const v of document.querySelectorAll('#p-table .stp-in, #p-table .stp-v')) {
+        const txt = v.value ?? v.textContent, c = document.createElement('canvas').getContext('2d'), cs = getComputedStyle(v);
+        c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        if (c.measureText(String(txt)).width > v.clientWidth + 0.5) out.push(`valore "${txt}" tagliato (${Math.round(c.measureText(String(txt)).width)} px in ${v.clientWidth})`);
+      }
+      const small = [...document.querySelectorAll('#p-table button')].filter(x => { const q = x.getBoundingClientRect(); return q.width < 43.5 || q.height < 43.5; }).length;
+      const h = document.querySelector('#p-table .tb-h'), cols = h ? [...h.children].map(c => c.textContent.trim()).filter(Boolean) : [];
+      return { out: [...new Set(out)], small, cols, n: document.querySelectorAll('#p-table .tb-r').length };
+    });
+    if (SHOTS) await p2.screenshot({ path: `${SHOTS}/ui-table-${width}-${n.split(' ')[0]}.png` });
+    ok(bad.n > 0 && bad.out.length === 0 && bad.small === 0, `timer ${n} a ${width}px: ${bad.n} righe (${bad.cols.join(' · ')}), tutto dentro la riga, pulsanti ≥ 44` + (bad.out.length ? ' — ' + bad.out.slice(0, 3).join('; ') : '') + (bad.small ? ` — ${bad.small} pulsanti piccoli` : ''));
+    await p2.evaluate(() => { const c = [...document.querySelectorAll('#player button')].find(x => /End exercise/.test(x.textContent)); c && c.click(); }); await sleep(300);
+    await p2.evaluate(() => document.querySelectorAll('.overlay').forEach(o => o.remove()));
+  }
+  await p2.close();
+}
 ok(errs.length === 0, 'nessun errore JS' + (errs.length ? ': ' + errs.join(' | ') : ''));
 await b.close(); console.log('AUDIT UI OK');
