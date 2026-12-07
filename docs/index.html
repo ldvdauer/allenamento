@@ -406,6 +406,21 @@ html[data-vt=fade]::view-transition-new(view){animation:vt-fade-in .22s ease bot
 #toast:not([hidden]){animation:toast-in .42s cubic-bezier(.34,1.56,.64,1)}
 @keyframes toast-in{from{transform:translate(-50%,-140%);opacity:0}}
 @media (prefers-reduced-motion:reduce){#tabs,#tabs a,#tabs a span{transition:none}#toast:not([hidden]){animation:none}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+/* Tabella del timer (fix 7 dic): con ripetizioni + kg i due stepper non stavano nella riga (2 × 144 px) e uscivano a destra.
+   Gli stepper si restringono insieme alla riga: i pulsanti −/+ restano 44 pt, si stringe solo il numero in mezzo. */
+#p-table .tb-r{min-width:0}
+#p-table .tb-c{min-width:0}
+#p-table .stp{flex:0 1 132px;min-width:0}
+#p-table .stp-b{flex:none}
+#p-table .stp-v,#p-table .stp-in{flex:1 1 0;min-width:0;width:auto}
+#p-table .tb-h .c-reps,#p-table .tb-h .c-reps+.c-kg{flex:0 1 132px;width:auto;min-width:0}
+/* iPhone stretti (SE di 1a gen., 320 pt): meno spazio intorno al numero della serie, così il valore resta leggibile */
+@media (max-width:360px){
+  #p-table .tb-r{gap:4px;padding:6px 4px}#p-table .tb-c{gap:4px}
+  #p-table .tb-n{width:28px;height:28px;font-size:14px}#p-table .tb-side{width:12px}
+  #p-table .stp-v,#p-table .stp-in{font-size:16px}
+  #player .ctl,#player.tbl .ctl{gap:6px}#player .ctl .btn,#player.tbl .ctl .btn{white-space:nowrap;padding:0 10px;font-size:15px;min-width:0} /* "‹ Back" e "+30 s" su una riga */
+}
 </style>
 </head>
 <body>
@@ -3080,7 +3095,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
         cloudOn() ? [btn('Restore from GitHub', cloudRestore, 'sm'), btn('Disconnect', async () => { if (await confirmDlg('Disconnect GitHub? The token is deleted from this device; backups already uploaded stay in the repository.', 'Disconnect')) { S.settings.gh = null; clearTimeout(cloudTimer); save(); render(); } }, 'sm danger')] : null));
   }
   /* ---------- Taccuino: note al volo durante la prova dell'app, con il contesto per poterle riprodurre ---------- */
-  const VERSION = '20261207.1010';
+  const VERSION = '20261207.1459';
   function noteSheet() {
     const text = h('textarea', { class: 'inp', placeholder: 'What is wrong, or what would you like to be different?' });
     const where = P ? 'timer: ' + P.steps[P.idx].name : (location.hash.slice(1) || 'home');
