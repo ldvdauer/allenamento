@@ -722,6 +722,16 @@ review|other|Attempt review|10|`.split('\n').map(line => {
       yaml.dump(doc, { lineWidth: -1, noRefs: true, quotingType: '"' }).replace(/\n  - week:/g, '\n\n  - week:');
   }
   const sessionMinutes = s => s.blocks.reduce((t, b) => t + (b.minutes || 0), 0);
+  /** Minuti di un esercizio come vanno mostrati: quelli registrati, se c'è una registrazione con minuti, altrimenti i previsti.
+      Regola di Leo (7 dic): una volta registrato, il valore registrato sostituisce il previsto ovunque. */
+  const blockMinutes = (b, l) => { const x = l && (l.blocks || []).find(y => y.bid === b.id); return x && x.minutes > 0 ? x.minutes : b.minutes || 0; };
+  /** Durata della giornata con la stessa regola: previsti per ciò che manca, registrati per ciò che è fatto
+      (compresi gli esercizi registrati e poi tolti dalla giornata, che sono stati comunque fatti). */
+  function sessionMinutesLogged(s, l) {
+    if (!l) return sessionMinutes(s);
+    const ids = new Set(s.blocks.map(b => b.id));
+    return s.blocks.reduce((t, b) => t + blockMinutes(b, l), 0) + (l.blocks || []).filter(x => !x.bid || !ids.has(x.bid)).reduce((t, x) => t + (x.minutes || 0), 0);
+  }
   // Le copie hanno id nuovi: una sessione copiata non eredita lo stato "fatta" dell'originale.
   const cloneSession = s => ({ ...s, id: uid(), blocks: s.blocks.map(b => ({ ...b, id: uid() })) });
   /** Validazione minima di un backup completo. */
@@ -1023,7 +1033,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
   }
 
   return {
-    CLIMBING, LEGACY_SECTION, slotOf, blockSection, timeBySection, weeklyGroups, describe, gripParts, leftoverNote, splitCues, fmtRest, PAIRS, refKeys, LEGACY_NAMES, normSide, firstOffset, firstSessionDate, planEnd, planShownStart, inWindow, overlapping, lastSession, startForFirst, recordsOf, lastRecord, nextLoad, TEST_TEMPLATES, testLabel, SECTIONS, LIBRARY, STD, stdVariant, matchStd, exName, GRIPS, gripKey, gripText,
+    CLIMBING, LEGACY_SECTION, slotOf, blockSection, timeBySection, weeklyGroups, describe, gripParts, blockMinutes, sessionMinutesLogged, leftoverNote, splitCues, fmtRest, PAIRS, refKeys, LEGACY_NAMES, normSide, firstOffset, firstSessionDate, planEnd, planShownStart, inWindow, overlapping, lastSession, startForFirst, recordsOf, lastRecord, nextLoad, TEST_TEMPLATES, testLabel, SECTIONS, LIBRARY, STD, stdVariant, matchStd, exName, GRIPS, gripKey, gripText,
     DAY_TYPES, PERIODS, SLOTS, fmtLoads, GRADES, ROUTE_GRADES, gradeList, GRADE_SCALES, gradeIdx, fmtGrade, DEFAULT_SURFACES, inferSurface, validISO, uid, toISO, fromISO, todayISO, addDays, diffDays, mondayOf,
     inferLoad, loadKey, loadKg, planKg, pctFor, latestMaxes, fmtKg, cycle, cueAt, intervalMinutes, buildSteps, normInterval, isSided, switchOf, toSeries, sidesToSeries, SWITCH_DEFAULT, sessionDates, deletePlan, relinkLogs, mergeLogs, exKey, pullupsMerge,
     importYaml, exportYaml, parseDuration, parseWeeks, fmtWeeks, testExercise, YAML_REFS, locate, dateOf, sessionMinutes, cloneSession, validState,

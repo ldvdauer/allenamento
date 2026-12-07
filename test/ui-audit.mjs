@@ -89,6 +89,24 @@ for (const width of [390, 375, 320]) {
     { const lb = await chips('Limit bouldering'); ok(/^c-surf:\S/.test(lb), 'chip: Limit bouldering mostra la superficie (' + lb + ')'); }
     ok(await chips('Overhead press') === '', 'chip: nessun chip dove non ci sono parametri di presa o superficie');
     ok(await p2.evaluate(() => !/20 mm|Open hand/.test([...document.querySelectorAll('#view .blk .p')].map(x => x.textContent).join(' '))), 'chip: presa e tacca non sono più ripetute nella riga di testo');
+    // Registrato sostituisce previsto (7 dic): Limit bouldering previsto 90 min, registrato 120 → 120 nella riga, nel totale
+    // della giornata (anche nel calendario); con i kg registrati la riga non mostra più i kg previsti.
+    const tot = () => p2.evaluate(() => +[...document.querySelectorAll('#view .card .tag')].map(x => x.textContent).find(t => / min$/.test(t)).replace(' min', ''));
+    const rowMin = n => p2.evaluate(n => [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith(n)).querySelector('.m').textContent.replace(/[^0-9]/g, ''), n);
+    const t0 = await tot(), lb0 = await rowMin('Limit bouldering');
+    const lbLog = +lb0 + 30;
+    await p2.evaluate(lbLog => { const S = __app.state, iso = '2026-12-07';
+      const blk = [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith('Limit bouldering')).dataset.id;
+      const mh = [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith('Max hang')).dataset.id;
+      let sid = null; for (const p of S.plans) for (const w of p.weeks) for (const d of w) for (const x of d.sessions || []) if (x.blocks.some(b => b.id === blk)) sid = x.id;
+      S.logs.push({ id: 'test-log', date: iso, sid, type: 'wall', title: 'Test', minutes: 130, rpe: null, feel: null, notes: '', loads: [], climbs: [],
+        blocks: [{ bid: blk, name: 'Limit bouldering', minutes: lbLog }, { bid: mh, name: 'Max hang', minutes: 10, kgs: [{ kg: 23 }] }] });
+      __app.render(); }, lbLog);
+    await sleep(300);
+    ok(await rowMin('Limit bouldering') === String(lbLog), `dopo la registrazione la riga mostra ${lbLog} min registrati, non ${lb0} previsti`);
+    ok(await tot() === t0 + 30, `totale della giornata: ${t0} → ${t0 + 30} (registrati al posto dei previsti)`);
+    ok(await p2.evaluate(() => { const r = [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith('Max hang')); return !r.querySelector('.kg'); }), 'Max hang registrato con i kg: la riga non mostra più i kg previsti');
+    await p2.evaluate(() => { const S = __app.state; S.logs = S.logs.filter(l => l.id !== 'test-log'); location.hash = 'home'; }); await sleep(400);
     await p2.evaluate(() => [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith('Max hang')).querySelector('.play').click()); await sleep(400);
     ok(await p2.evaluate(() => [...document.querySelectorAll('#p-chips .chip')].map(c => c.textContent.trim()).join(',')) === '20 mm,Open hand', 'chip: anche nel timer, sotto il numero grande');
     await p2.evaluate(() => { const c = [...document.querySelectorAll('#player button')].find(x => /End exercise/.test(x.textContent)); c && c.click(); }); await sleep(300);
