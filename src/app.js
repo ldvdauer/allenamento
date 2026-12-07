@@ -1232,16 +1232,15 @@
         h('div', { class: 'grow' }, h('div', { class: 'n' }, catBar('fingers'), def.name), h('div', { class: 'sub' }, [C.testLabel(def), 'last ' + fmtDate(x.date)].filter(Boolean).join(' · '))),
         h('div', {}, h('div', { class: 'v' }, fmt(x.latest)), deltaTag(x.delta, fmtD))));
     }
-    const grades = C.gradeProgress(S.logs, from, t, prevFrom);
-    for (const g of grades) {
+    // Gradi come i massimali (7 dic): solo il record di sempre per superficie; la variazione è rispetto al record di inizio periodo
+    for (const g of C.gradeRecords(S.logs, from, t)) {
       const route = isRoute(g.surface), list = C.gradeList(route); // ogni superficie nella sua scala: lead in francese, separata dal boulder
-      const chFrom = C.addDays(t, -7 * 11), tg = C.weeklyTopGrades(S.logs, isAll || P > 77 ? from : chFrom, t), vals = tg.series[g.surface] || [];
-      const all = vals.filter(v => v != null), lo = Math.max(0, Math.min(...all, g.top ?? 99) - 1), hi = Math.min(list.length - 1, Math.max(...all, g.top ?? 0) + 1), step = Math.max(1, Math.ceil((hi - lo) / 4));
+      const vals = g.points.map(p => p.value), lo = Math.max(0, Math.min(...vals) - 1), hi = Math.min(list.length - 1, Math.max(...vals) + 1), step = Math.max(1, Math.ceil((hi - lo) / 4));
       const domain = { min: lo, max: lo + step * Math.ceil((hi - lo) / step), step }, fmtGr = v => (list[Math.round(v)] ? fmtG(list[Math.round(v)]) : '');
-      prog.push(h('div', { class: 'prog-r', onclick: () => all.length ? openSheet(surfName(g.surface), [h('p', { class: 'sub' }, 'Top grade sent each week.'),
-        Charts.line({ labels: tg.weeks.map(fmtDate), values: vals, name: 'Top grade', domain, fmt: fmtGr, aria: `Top grade sent per week on ${surfName(g.surface)}` })]) : null },
-        h('div', { class: 'grow' }, h('div', { class: 'n' }, catBar(route ? 'endurance' : 'strength'), surfName(g.surface)), h('div', { class: 'sub' }, route ? 'Top route grade (lead)' : 'Top grade sent')),
-        h('div', {}, h('div', { class: 'v' }, g.top == null ? '—' : fmtG(list[g.top])), g.top != null && g.prev != null ? deltaTag(g.top - g.prev, n => n + (n === 1 ? ' grade' : ' grades')) : null)));
+      prog.push(h('div', { class: 'prog-r', onclick: () => openSheet(surfName(g.surface), [h('p', { class: 'sub' }, 'Hardest grade ever sent. A new point each time you beat it.'),
+        Charts.line({ labels: g.points.map(p => fmtDate(p.date)), values: vals, name: 'Top grade', domain, fmt: fmtGr, colLabel: 'Date', aria: `Top grade ever on ${surfName(g.surface)}, record by record` })]) },
+        h('div', { class: 'grow' }, h('div', { class: 'n' }, catBar(route ? 'endurance' : 'strength'), surfName(g.surface)), h('div', { class: 'sub' }, (route ? 'Top route grade ever' : 'Top grade ever') + ' · ' + fmtDate(g.date))),
+        h('div', {}, h('div', { class: 'v' }, fmtG(list[g.top])), deltaTag(g.delta, n => n + (n === 1 ? ' grade' : ' grades')))));
     }
     out.push(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Progress'), h('div', { class: 'sub' }, `Latest value and change since ${fmtDate(from)}. Tap for the trend.`),
       prog.length ? prog : h('p', { class: 'sub' }, 'Add test results (Tests and maxes) or log grades on climbing exercises to see them here.')));

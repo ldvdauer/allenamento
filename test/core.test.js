@@ -295,9 +295,6 @@ test('analisi: superfici, blocchi chiusi e grado massimo per settimana', () => {
     { surface: 'moonboard', minutes: 80, sessions: 2, sends: 11, top: '7A+' },
     { surface: 'gym', minutes: 20, sessions: 1, sends: 0, top: null },
   ]);
-  const tg = C.weeklyTopGrades(logs, '2026-11-16', '2026-11-29');
-  assert.deepEqual(tg.weeks, ['2026-11-16', '2026-11-23']);
-  assert.deepEqual(tg.series, { moonboard: [C.gradeIdx('7A+'), C.gradeIdx('6C+')] });
   assert.equal(C.GRADES[C.gradeIdx('7C+')], '7C+');
   assert.equal(C.gradeIdx('V10'), -1);
   assert.equal(C.gradeIdx(null), -1);
@@ -511,9 +508,9 @@ test('analisi: serie completate, massimali e gradi per periodo', () => {
   ];
   assert.deepEqual(C.setsCompletion(logs, '2026-11-15', '2026-11-30'), { done: 4, of: 4, share: 1 });
   assert.equal(C.setsCompletion([], '2026-11-01', '2026-11-30').share, null, 'nessuna serie → nessuna percentuale');
-  const g = C.gradeProgress(logs, '2026-11-15', '2026-11-30', '2026-11-01');
+  const g = C.gradeRecords(logs, '2026-11-15', '2026-11-30');
   assert.equal(g.length, 1, 'gradi non riconosciuti ignorati');
-  assert.equal(C.GRADES[g[0].top], '7B'); assert.equal(C.GRADES[g[0].prev], '7A');
+  assert.equal(C.GRADES[g[0].top], '7B'); assert.equal(g[0].date, '2026-11-20'); assert.equal(g[0].delta, 2, '7A → 7B: due gradi sopra il record precedente');
   const tests = [{ key: 'oh', date: '2026-10-01', value: 20 }, { key: 'oh', date: '2026-11-20', value: 25 }, { key: 'pinch', date: '2026-11-18', value: 30 }, { key: 'oh', date: '2026-12-10', value: 99 }];
   const p = Object.fromEntries(C.testProgress(tests, '2026-11-15', '2026-11-30').map(r => [r.key, r]));
   assert.equal(p.oh.latest, 25, 'valori dopo la fine del periodo esclusi'); assert.equal(p.oh.delta, 5); assert.equal(p.oh.points.length, 2);
@@ -577,8 +574,8 @@ test('lead: scala francese separata dal boulder, per superficie', () => {
     { date: '2026-11-22', climbs: [{ surface: 'lead-gym', top: '7a', sends: 2 }, { surface: 'lead-gym', top: '6b' }] }];
   const st = Object.fromEntries(C.surfaceStats(logs, '2026-11-01', '2026-11-30').map(x => [x.surface, x]));
   assert.equal(st['lead-gym'].top, '7a', 'grado massimo in lead in scala francese'); assert.equal(st.moonboard.top, '7A');
-  const g = Object.fromEntries(C.gradeProgress(logs, '2026-11-21', '2026-11-30', '2026-11-14').map(x => [x.surface, x]));
-  assert.equal(C.ROUTE_GRADES[g['lead-gym'].top], '7a'); assert.equal(C.ROUTE_GRADES[g['lead-gym'].prev], '6c+');
+  const g = Object.fromEntries(C.gradeRecords(logs, '2026-11-21', '2026-11-30').map(x => [x.surface, x]));
+  assert.equal(C.ROUTE_GRADES[g['lead-gym'].top], '7a'); assert.equal(g['lead-gym'].delta, C.gradeIdx('7a') - C.gradeIdx('6c+'), 'lead: record in scala francese');
   assert.equal(C.STD['outdoor-routes'].name, 'Lead climbing'); assert.equal(C.matchStd('Outdoor routes'), 'outdoor-routes', 'vecchio nome riconosciuto');
   assert.equal(C.cleanTrips([{ projects: [{ style: 'route', grade: '7b+' }] }])[0].projects[0].grade, '7b+', 'progetti di via in scala francese');
 });
@@ -831,4 +828,25 @@ test('serie raggruppate: ogni passo sa serie e ripetizione (6 × 3)', () => {
   assert.deepEqual(w[17].set + '/' + w[17].rep, '6/3');
   const rests = C.buildSteps([{ exId: 'f' }], ex, 0).filter(x => x.kind === 'rest').map(x => x.seconds);
   assert.deepEqual(rests.slice(0, 3), [120, 120, 300], 'recupero tra le ripetizioni, poi tra le serie');
+});
+
+test('top grade come un massimale: solo il record assoluto, non il massimo settimanale (7 dic)', () => {
+  const logs = [
+    { date: '2026-12-01', climbs: [{ surface: 'moonboard', top: '7A' }] },
+    { date: '2026-10-05', climbs: [{ surface: 'moonboard', top: '7B' }] }, // record vecchio, fuori dal periodo e fuori ordine
+    { date: '2026-11-20', climbs: [{ surface: 'moonboard', top: '7A+' }, { surface: 'moonboard', top: '7B+' }] },
+    { date: '2026-11-25', climbs: [{ surface: 'moonboard', top: '7B+' }, { surface: 'kilter', top: '6C' }] }, // pari al record: non è un record nuovo
+    { date: '2026-12-20', climbs: [{ surface: 'moonboard', top: '8A' }] }, // dopo la fine del periodo: escluso
+  ];
+  const r = Object.fromEntries(C.gradeRecords(logs, '2026-11-15', '2026-12-10').map(x => [x.surface, x]));
+  assert.equal(C.GRADES[r.moonboard.top], '7B+', 'il record vale anche se la settimana scorsa ho chiuso solo 7A');
+  assert.equal(r.moonboard.date, '2026-11-20', 'data in cui il record è stato chiuso la prima volta');
+  assert.equal(r.moonboard.delta, 1, '7B (prima del periodo) → 7B+');
+  assert.deepEqual(r.moonboard.points.map(p => C.GRADES[p.value]), ['7B', '7B+'], 'scala dei record, senza i gradi più bassi né quelli pari');
+  assert.equal(r.kilter.delta, null, 'primo grado registrato: nessun record precedente con cui confrontare');
+  const old = Object.fromEntries(C.gradeRecords(logs, '2026-12-01', '2026-12-10').map(x => [x.surface, x]));
+  assert.equal(old.moonboard.delta, 0, 'arrampicato nel periodo senza battere il record: nessun cambiamento, il record resta 7B+');
+  assert.equal(C.GRADES[old.kilter.top], '6C', 'il record resta anche senza arrampicare nel periodo');
+  assert.equal(old.kilter.delta, null, 'nessun grado nel periodo: nessuna variazione (come un test senza valori nuovi)');
+  assert.deepEqual(C.gradeRecords([], '2026-11-01', '2026-11-30'), []);
 });

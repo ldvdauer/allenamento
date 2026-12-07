@@ -43,6 +43,18 @@ const check = async name => {
 for (const [hash, name] of [['home', 'home'], ['week', 'week'], ['calendar-2026-12-03', 'calendar'], ['analytics', 'analytics'], ['trips', 'trips'], ['more', 'more'], ['library', 'library'], ['profile', 'profile'], ['programmes', 'programmes'], ['tests', 'tests'], ['notebook', 'notebook'], ['diagnostics', 'diagnostics']]) {
   await pg.evaluate(h => { location.hash = h; }, hash); await sleep(400); await pg.evaluate(() => scrollTo(0, 0)); await check(name);
 }
+// Gradi come i massimali (7 dic): solo il record di sempre per superficie, con la data e la variazione dal record di inizio periodo
+await pg.evaluate(() => { location.hash = 'analytics'; }); await sleep(400);
+await pg.evaluate(() => { const s = [...document.querySelectorAll('#view select')].find(x => [...x.options].some(o => o.value === '7')); s.value = '7'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(400);
+const rows = await pg.evaluate(() => [...document.querySelectorAll('#view .prog-r')].map(r => r.innerText.replace(/\s+/g, ' ')).filter(t => /grade ever/.test(t)));
+console.log('    ' + rows.join(' | '));
+ok(rows.length === 3 && rows.some(t => /Top grade ever · 26 Nov 7A no change/.test(t)) && rows.some(t => /MoonBoard Top grade ever · 24 Nov 6C$/.test(t)) && rows.some(t => /Top grade ever · 28 Nov 6C\+$/.test(t)),
+  'Analytics: per ogni superficie il grado massimo di sempre con la data del record (nessun "top grade della settimana")');
+ok(!/each week|per week/.test(await pg.$eval('#view', e => e.innerText)), 'Analytics: sparito il grado massimo settimanale');
+await pg.evaluate(() => [...document.querySelectorAll('#view .prog-r')].find(r => /26 Nov/.test(r.innerText) && /grade ever/.test(r.innerText)).click()); await sleep(300);
+ok(await pg.evaluate(() => { const sh = document.querySelector('.sheet'); return sh && /A new point each time you beat it/.test(sh.innerText) && /23 Nov/.test(sh.innerText) && /26 Nov/.test(sh.innerText) && !/30 Nov|2 Dec/.test(sh.innerText); }),
+  'tocco: andamento del record (23 nov 6B+ → 26 nov 7A), senza i giorni in cui il record non è salito');
+await pg.evaluate(() => document.querySelectorAll('.overlay').forEach(o => o.remove()));
 // Scheda dell'esercizio (parametri, switch L/R) e player del timer
 await pg.evaluate(() => { location.hash = 'home'; }); await sleep(300);
 await pg.evaluate(() => document.querySelector('#view .blk').click()); await sleep(300); await check('sheet');
