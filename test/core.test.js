@@ -852,3 +852,13 @@ test('top grade come un massimale: solo il record assoluto, non il massimo setti
   assert.equal(old.kilter.delta, null, 'nessun grado nel periodo: nessuna variazione (come un test senza valori nuovi)');
   assert.deepEqual(C.gradeRecords([], '2026-11-01', '2026-11-30'), []);
 });
+
+test('una volta registrato, il valore registrato sostituisce il previsto (7 dic)', () => {
+  const s = { blocks: [{ id: 'a', minutes: 90 }, { id: 'b', minutes: 10 }, { id: 'c', minutes: 5 }] };
+  assert.equal(C.sessionMinutesLogged(s, null), 105, 'niente registrato: i previsti');
+  const l = { blocks: [{ bid: 'a', minutes: 120 }, { bid: 'b', minutes: 0 }, { bid: 'x', minutes: 7 }] };
+  assert.equal(C.blockMinutes(s.blocks[0], l), 120, 'limit bouldering previsto 90, registrato 120 → 120');
+  assert.equal(C.blockMinutes(s.blocks[1], l), 10, 'registrato senza minuti: restano i previsti');
+  assert.equal(C.blockMinutes(s.blocks[2], l), 5, 'non registrato: previsti');
+  assert.equal(C.sessionMinutesLogged(s, l), 120 + 10 + 5 + 7, 'giornata: 120 al posto di 90, più un esercizio registrato e poi tolto (7)');
+});

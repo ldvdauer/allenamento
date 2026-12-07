@@ -534,14 +534,15 @@
     if (!parts.length) return null;
     return h('div', { class: 'chips' + (big ? ' big' : ''), role: 'list', 'aria-label': 'Setup' }, parts.map(p => h('span', { class: 'chip c-' + p.k, role: 'listitem' }, ico(ICONS[p.k]), p.label)));
   }
-  function blockRow(b, onclick, drag, run, extra) {
+  /** `rec` = registrazione dell'esercizio, se c'è: i suoi minuti e i suoi kg sostituiscono i previsti (regola del 7 dic). */
+  function blockRow(b, onclick, drag, run, extra, rec) {
     const ex = S.exercises[b.exId];
     const grip = drag ? h('span', { class: 'grip', 'data-grip': '', role: 'img', 'aria-label': 'Drag to reorder', onclick: e => e.stopPropagation() }, '≡') : null;
     if (!ex) return h('div', { class: 'blk', 'data-id': b.id }, grip, h('span', { class: 'p' }, 'Exercise removed'));
-    const hint = loadHint(ex);
+    const hint = rec && ((rec.kgs || []).length || rec.load) ? '' : loadHint(ex); // kg registrati: sono nella riga della registrazione
     return h('div', { class: 'blk', 'data-id': b.id, onclick, style: onclick ? 'cursor:pointer' : null }, grip,
       h('div', { class: 'grow' }, h('div', { class: 'n' }, catBar(exSection(ex)), C.exName(ex)), paramChips(ex), exLine(ex) ? h('div', { class: 'p' }, exLine(ex)) : null, hint ? h('div', { class: 'kg' }, hint) : null, b.note ? h('div', { class: 'p note' }, b.note) : null, extra || null),
-      h('div', { class: 'm' }, b.minutes + ' min', run ? run(b) : null));
+      h('div', { class: 'm' }, (rec && rec.minutes > 0 ? rec.minutes : b.minutes) + ' min', run ? run(b) : null));
   }
   /** Riordino per trascinamento dalla maniglia: la riga segue il dito, l'ordine si salva al rilascio. */
   function enableDrag(list, s) {
@@ -657,12 +658,12 @@
       onclick: e => { e.stopPropagation(); startBlock(r, b); } }, doneIds.has(b.id) ? '✓' : '▶') : null) : null;
     // Quello che è stato registrato sta sotto il suo esercizio; gli esercizi registrati e poi tolti dalla giornata restano in fondo
     const logged = new Map(l ? l.blocks.filter(x => x.bid).map(x => [x.bid, x]) : []), ids = new Set(s.blocks.map(b => b.id));
-    const list = h('div', {}, s.blocks.map((b, bi) => blockRow(b, edit ? () => blockSheet(r, bi) : null, edit, run, logged.has(b.id) ? loggedLine(logged.get(b.id), () => editRecord(r, b, logged.get(b.id))) : null)));
+    const list = h('div', {}, s.blocks.map((b, bi) => blockRow(b, edit ? () => blockSheet(r, bi) : null, edit, run, logged.has(b.id) ? loggedLine(logged.get(b.id), () => editRecord(r, b, logged.get(b.id))) : null, logged.get(b.id))));
     const gone = l ? l.blocks.filter(x => !x.bid || !ids.has(x.bid)) : [];
     if (edit) { enableDrag(list, s); enableSwipe(list, r, s, b => !logged.has(b.id)); }
     return h('div', { class: 'card' },
       h('div', { class: 'row' }, h('div', { class: 'grow big', style: 'font-size:17px' }, s.title || 'Training'),
-        done ? h('span', { class: 'tag ok' }, today && doneIds.size < s.blocks.length ? `${doneIds.size} of ${s.blocks.length} done` : 'Done') : null, h('span', { class: 'tag' }, C.sessionMinutes(s) + ' min')),
+        done ? h('span', { class: 'tag ok' }, today && doneIds.size < s.blocks.length ? `${doneIds.size} of ${s.blocks.length} done` : 'Done') : null, h('span', { class: 'tag' }, C.sessionMinutesLogged(s, l) + ' min')),
       list,
       gone.length ? h('div', { class: 'logged-x' }, gone.map(x => h('div', {}, h('b', {}, x.name), loggedLine(x, () => deleteRecord(l, x))))) : null,
       h('div', { class: 'btns' },
@@ -757,7 +758,7 @@
             // tocco: parametri, sostituisci, sposta, rimuovi (la stessa scheda del calendario)
             return h('div', { class: 'wk-ex tap' + (ok ? ' ok' : ''), role: 'button', onclick: () => blockSheet(r, bi) }, catBar(exSection(ex)), h('span', { class: 'grow' }, ex ? C.exName(ex) : '—'), h('span', { class: 'm' }, ok ? '✓' : b.minutes + ' min')); }));
       });
-      const min = refs.reduce((a, r) => a + C.sessionMinutes(sessOf(r)), 0), done = refs.length && refs.every(r => isDone(r));
+      const min = refs.reduce((a, r) => a + C.sessionMinutesLogged(sessOf(r), iso <= t ? dayLog(r, false) : null), 0), done = refs.length && refs.every(r => isDone(r));
       const lead = cats[0];
       return h('div', { class: 'wk-day' + (iso === t ? ' now' : ''), id: 'wd-' + iso },
         h('div', { class: 'wk-h tap', role: 'link', 'aria-label': 'Open in the calendar', onclick: () => go('calendar-' + iso) }, h('i', { class: 'wk-dia' + (lead ? ' c-' + lead.sec + (lead.done ? ' ok' : '') : ''), 'aria-hidden': 'true' }),
@@ -1095,7 +1096,7 @@
     const seen = new Set();
     for (const r of refs) {
       const s = sessOf(r), l = dayLog(r), logged = new Set(l ? l.blocks.map(x => x.bid) : []);
-      for (const b of s.blocks) { add(exSection(S.exercises[b.exId]), b.minutes, logged.has(b.id)); seen.add(b.id); }
+      for (const b of s.blocks) { add(exSection(S.exercises[b.exId]), C.blockMinutes(b, l), logged.has(b.id)); seen.add(b.id); }
     }
     for (const l of S.logs) if (l.date === iso) for (const x of l.blocks || []) if (!x.bid || !seen.has(x.bid)) add(C.SECTIONS[x.sec] ? x.sec : 'other', x.minutes, true);
     return [...m.values()].sort((a, b) => b.min - a.min);
