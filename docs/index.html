@@ -1355,36 +1355,27 @@ review|other|Attempt review|10|`.split('\n').map(line => {
       return { key, latest: latest.value, date: latest.date, delta: base && base !== latest ? latest.value - base.value : null, changed: inside.length > 0, points: list.map(t => ({ date: t.date, value: t.value })) };
     });
   }
-  /** Grado massimo chiuso per superficie nel periodo e nel periodo precedente (indici in GRADES). */
-  function gradeProgress(logs, from, to, prevFrom) {
+  /** Grado massimo di sempre per superficie, trattato come un massimale (richiesta di Leo, 7 dic): conta solo il record
+      assoluto fino a `to`, non il massimo della settimana o del periodo.
+      Per ogni superficie: top (indice nella scala della superficie), date (giorno in cui è stato chiuso la prima volta),
+      delta (gradi guadagnati rispetto al record in vigore prima di `from`; null se prima non c'era un record o se nel
+      periodo su quella superficie non è stato registrato nessun grado, come per i test senza valori nuovi) e
+      points (la scala dei record: una voce ogni volta che il record sale). */
+  function gradeRecords(logs, from, to) {
     const out = {};
-    for (const l of logs || []) {
-      if (l.date < prevFrom || l.date > to) continue;
+    const sorted = (logs || []).filter(l => l && l.date && l.date <= to).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    for (const l of sorted) {
       for (const c of l.climbs || []) {
         const g = gradeIdx(c.top);
         if (!c.surface || g < 0) continue;
-        const o = out[c.surface] || (out[c.surface] = { surface: c.surface, top: null, prev: null });
-        const k = l.date >= from ? 'top' : 'prev';
-        o[k] = o[k] == null ? g : Math.max(o[k], g);
+        const o = out[c.surface] || (out[c.surface] = { surface: c.surface, top: null, date: null, before: null, active: false, points: [] });
+        if (l.date >= from) o.active = true;
+        if (o.top != null && g <= o.top) continue;
+        o.top = g; o.date = l.date; o.points.push({ date: l.date, value: g });
+        if (l.date < from) o.before = g;
       }
     }
-    return Object.values(out).filter(o => o.top != null || o.prev != null);
-  }
-  function weeklyTopGrades(logs, from, to) {
-    const start = mondayOf(from), weeks = [], series = {};
-    for (let w = start; w <= to; w = addDays(w, 7)) weeks.push(w);
-    for (const l of logs || []) {
-      if (l.date < start) continue;
-      const i = Math.floor(diffDays(l.date, start) / 7);
-      if (i >= weeks.length) continue;
-      for (const c of l.climbs || []) {
-        const g = gradeIdx(c.top);
-        if (!c.surface || g < 0) continue;
-        const s = series[c.surface] || (series[c.surface] = weeks.map(() => null));
-        s[i] = s[i] == null ? g : Math.max(s[i], g);
-      }
-    }
-    return { weeks, series };
+    return Object.values(out).map(({ before, active, ...o }) => ({ ...o, delta: before == null || !active ? null : o.top - before }));
   }
 
   /* ---- Viaggi e progetti ----
@@ -1478,7 +1469,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
     DAY_TYPES, PERIODS, SLOTS, fmtLoads, GRADES, ROUTE_GRADES, gradeList, GRADE_SCALES, gradeIdx, fmtGrade, DEFAULT_SURFACES, inferSurface, validISO, uid, toISO, fromISO, todayISO, addDays, diffDays, mondayOf,
     inferLoad, loadKey, loadKg, planKg, pctFor, latestMaxes, fmtKg, cycle, cueAt, intervalMinutes, buildSteps, normInterval, isSided, switchOf, toSeries, sidesToSeries, SWITCH_DEFAULT, sessionDates, deletePlan, relinkLogs, mergeLogs, exKey, pullupsMerge,
     importYaml, exportYaml, parseDuration, parseWeeks, fmtWeeks, testExercise, YAML_REFS, locate, dateOf, sessionMinutes, cloneSession, validState,
-    niceRange, scheduled, weeklyStats, summary, parseLoads, loadSeries, surfaceStats, weeklyTopGrades, dailyGroups, setsCompletion, testProgress, gradeProgress,
+    niceRange, scheduled, weeklyStats, summary, parseLoads, loadSeries, surfaceStats, dailyGroups, setsCompletion, testProgress, gradeRecords,
     TRIP_STATUS, PROJECT_STATUS, STYLES, tripDate, tripFirst, tripLast, cleanTrips, tripProgress, tripPhase, daysTo, tripCountdown, nextTrip, groupTrips,
   };
 });
@@ -2985,16 +2976,15 @@ review|other|Attempt review|10|`.split('\n').map(line => {
         h('div', { class: 'grow' }, h('div', { class: 'n' }, catBar('fingers'), def.name), h('div', { class: 'sub' }, [C.testLabel(def), 'last ' + fmtDate(x.date)].filter(Boolean).join(' · '))),
         h('div', {}, h('div', { class: 'v' }, fmt(x.latest)), deltaTag(x.delta, fmtD))));
     }
-    const grades = C.gradeProgress(S.logs, from, t, prevFrom);
-    for (const g of grades) {
+    // Gradi come i massimali (7 dic): solo il record di sempre per superficie; la variazione è rispetto al record di inizio periodo
+    for (const g of C.gradeRecords(S.logs, from, t)) {
       const route = isRoute(g.surface), list = C.gradeList(route); // ogni superficie nella sua scala: lead in francese, separata dal boulder
-      const chFrom = C.addDays(t, -7 * 11), tg = C.weeklyTopGrades(S.logs, isAll || P > 77 ? from : chFrom, t), vals = tg.series[g.surface] || [];
-      const all = vals.filter(v => v != null), lo = Math.max(0, Math.min(...all, g.top ?? 99) - 1), hi = Math.min(list.length - 1, Math.max(...all, g.top ?? 0) + 1), step = Math.max(1, Math.ceil((hi - lo) / 4));
+      const vals = g.points.map(p => p.value), lo = Math.max(0, Math.min(...vals) - 1), hi = Math.min(list.length - 1, Math.max(...vals) + 1), step = Math.max(1, Math.ceil((hi - lo) / 4));
       const domain = { min: lo, max: lo + step * Math.ceil((hi - lo) / step), step }, fmtGr = v => (list[Math.round(v)] ? fmtG(list[Math.round(v)]) : '');
-      prog.push(h('div', { class: 'prog-r', onclick: () => all.length ? openSheet(surfName(g.surface), [h('p', { class: 'sub' }, 'Top grade sent each week.'),
-        Charts.line({ labels: tg.weeks.map(fmtDate), values: vals, name: 'Top grade', domain, fmt: fmtGr, aria: `Top grade sent per week on ${surfName(g.surface)}` })]) : null },
-        h('div', { class: 'grow' }, h('div', { class: 'n' }, catBar(route ? 'endurance' : 'strength'), surfName(g.surface)), h('div', { class: 'sub' }, route ? 'Top route grade (lead)' : 'Top grade sent')),
-        h('div', {}, h('div', { class: 'v' }, g.top == null ? '—' : fmtG(list[g.top])), g.top != null && g.prev != null ? deltaTag(g.top - g.prev, n => n + (n === 1 ? ' grade' : ' grades')) : null)));
+      prog.push(h('div', { class: 'prog-r', onclick: () => openSheet(surfName(g.surface), [h('p', { class: 'sub' }, 'Hardest grade ever sent. A new point each time you beat it.'),
+        Charts.line({ labels: g.points.map(p => fmtDate(p.date)), values: vals, name: 'Top grade', domain, fmt: fmtGr, colLabel: 'Date', aria: `Top grade ever on ${surfName(g.surface)}, record by record` })]) },
+        h('div', { class: 'grow' }, h('div', { class: 'n' }, catBar(route ? 'endurance' : 'strength'), surfName(g.surface)), h('div', { class: 'sub' }, (route ? 'Top route grade ever' : 'Top grade ever') + ' · ' + fmtDate(g.date))),
+        h('div', {}, h('div', { class: 'v' }, fmtG(list[g.top])), deltaTag(g.delta, n => n + (n === 1 ? ' grade' : ' grades')))));
     }
     out.push(h('div', { class: 'card' }, h('div', { class: 'ct' }, 'Progress'), h('div', { class: 'sub' }, `Latest value and change since ${fmtDate(from)}. Tap for the trend.`),
       prog.length ? prog : h('p', { class: 'sub' }, 'Add test results (Tests and maxes) or log grades on climbing exercises to see them here.')));
@@ -3090,7 +3080,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
         cloudOn() ? [btn('Restore from GitHub', cloudRestore, 'sm'), btn('Disconnect', async () => { if (await confirmDlg('Disconnect GitHub? The token is deleted from this device; backups already uploaded stay in the repository.', 'Disconnect')) { S.settings.gh = null; clearTimeout(cloudTimer); save(); render(); } }, 'sm danger')] : null));
   }
   /* ---------- Taccuino: note al volo durante la prova dell'app, con il contesto per poterle riprodurre ---------- */
-  const VERSION = '20261204.1415';
+  const VERSION = '20261207.1010';
   function noteSheet() {
     const text = h('textarea', { class: 'inp', placeholder: 'What is wrong, or what would you like to be different?' });
     const where = P ? 'timer: ' + P.steps[P.idx].name : (location.hash.slice(1) || 'home');

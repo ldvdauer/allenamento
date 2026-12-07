@@ -911,36 +911,27 @@ review|other|Attempt review|10|`.split('\n').map(line => {
       return { key, latest: latest.value, date: latest.date, delta: base && base !== latest ? latest.value - base.value : null, changed: inside.length > 0, points: list.map(t => ({ date: t.date, value: t.value })) };
     });
   }
-  /** Grado massimo chiuso per superficie nel periodo e nel periodo precedente (indici in GRADES). */
-  function gradeProgress(logs, from, to, prevFrom) {
+  /** Grado massimo di sempre per superficie, trattato come un massimale (richiesta di Leo, 7 dic): conta solo il record
+      assoluto fino a `to`, non il massimo della settimana o del periodo.
+      Per ogni superficie: top (indice nella scala della superficie), date (giorno in cui è stato chiuso la prima volta),
+      delta (gradi guadagnati rispetto al record in vigore prima di `from`; null se prima non c'era un record o se nel
+      periodo su quella superficie non è stato registrato nessun grado, come per i test senza valori nuovi) e
+      points (la scala dei record: una voce ogni volta che il record sale). */
+  function gradeRecords(logs, from, to) {
     const out = {};
-    for (const l of logs || []) {
-      if (l.date < prevFrom || l.date > to) continue;
+    const sorted = (logs || []).filter(l => l && l.date && l.date <= to).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    for (const l of sorted) {
       for (const c of l.climbs || []) {
         const g = gradeIdx(c.top);
         if (!c.surface || g < 0) continue;
-        const o = out[c.surface] || (out[c.surface] = { surface: c.surface, top: null, prev: null });
-        const k = l.date >= from ? 'top' : 'prev';
-        o[k] = o[k] == null ? g : Math.max(o[k], g);
+        const o = out[c.surface] || (out[c.surface] = { surface: c.surface, top: null, date: null, before: null, active: false, points: [] });
+        if (l.date >= from) o.active = true;
+        if (o.top != null && g <= o.top) continue;
+        o.top = g; o.date = l.date; o.points.push({ date: l.date, value: g });
+        if (l.date < from) o.before = g;
       }
     }
-    return Object.values(out).filter(o => o.top != null || o.prev != null);
-  }
-  function weeklyTopGrades(logs, from, to) {
-    const start = mondayOf(from), weeks = [], series = {};
-    for (let w = start; w <= to; w = addDays(w, 7)) weeks.push(w);
-    for (const l of logs || []) {
-      if (l.date < start) continue;
-      const i = Math.floor(diffDays(l.date, start) / 7);
-      if (i >= weeks.length) continue;
-      for (const c of l.climbs || []) {
-        const g = gradeIdx(c.top);
-        if (!c.surface || g < 0) continue;
-        const s = series[c.surface] || (series[c.surface] = weeks.map(() => null));
-        s[i] = s[i] == null ? g : Math.max(s[i], g);
-      }
-    }
-    return { weeks, series };
+    return Object.values(out).map(({ before, active, ...o }) => ({ ...o, delta: before == null || !active ? null : o.top - before }));
   }
 
   /* ---- Viaggi e progetti ----
@@ -1034,7 +1025,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
     DAY_TYPES, PERIODS, SLOTS, fmtLoads, GRADES, ROUTE_GRADES, gradeList, GRADE_SCALES, gradeIdx, fmtGrade, DEFAULT_SURFACES, inferSurface, validISO, uid, toISO, fromISO, todayISO, addDays, diffDays, mondayOf,
     inferLoad, loadKey, loadKg, planKg, pctFor, latestMaxes, fmtKg, cycle, cueAt, intervalMinutes, buildSteps, normInterval, isSided, switchOf, toSeries, sidesToSeries, SWITCH_DEFAULT, sessionDates, deletePlan, relinkLogs, mergeLogs, exKey, pullupsMerge,
     importYaml, exportYaml, parseDuration, parseWeeks, fmtWeeks, testExercise, YAML_REFS, locate, dateOf, sessionMinutes, cloneSession, validState,
-    niceRange, scheduled, weeklyStats, summary, parseLoads, loadSeries, surfaceStats, weeklyTopGrades, dailyGroups, setsCompletion, testProgress, gradeProgress,
+    niceRange, scheduled, weeklyStats, summary, parseLoads, loadSeries, surfaceStats, dailyGroups, setsCompletion, testProgress, gradeRecords,
     TRIP_STATUS, PROJECT_STATUS, STYLES, tripDate, tripFirst, tripLast, cleanTrips, tripProgress, tripPhase, daysTo, tripCountdown, nextTrip, groupTrips,
   };
 });
