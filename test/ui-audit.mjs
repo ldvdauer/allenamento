@@ -81,6 +81,19 @@ for (const width of [390, 375, 320]) {
     class D extends RD { constructor(...a) { if (a.length) super(...a); else super(t0 + (RD.now() - s)); } static now() { return t0 + (RD.now() - s); } } window.Date = D; });
   await p2.goto('file://' + fileURLToPath(new URL('../dist/index.html', import.meta.url))); await sleep(200);
   await p2.evaluate(s => localStorage.setItem('allenamento.v1', s), readFileSync(BK, 'utf8')); await p2.reload(); await sleep(500);
+  if (width === 390) {
+    // Chip dei parametri (7 dic): presa, tacca, mani e superficie in evidenza nella riga del giorno e nel timer
+    const chips = n => p2.evaluate(n => { const r = [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith(n)); return [...r.querySelectorAll('.chip')].map(c => c.className.replace('chip ', '') + ':' + c.textContent.trim()).join(','); }, n);
+    ok(await chips('Max hang') === 'c-edge:20 mm,c-grip:Open hand', 'chip: Max hang mostra tacca 20 mm e presa Open hand');
+    ok(await chips('Pinch block') === 'c-grip:Pinch,c-hands:One hand', 'chip: Pinch block mostra presa Pinch e One hand');
+    { const lb = await chips('Limit bouldering'); ok(/^c-surf:\S/.test(lb), 'chip: Limit bouldering mostra la superficie (' + lb + ')'); }
+    ok(await chips('Overhead press') === '', 'chip: nessun chip dove non ci sono parametri di presa o superficie');
+    ok(await p2.evaluate(() => !/20 mm|Open hand/.test([...document.querySelectorAll('#view .blk .p')].map(x => x.textContent).join(' '))), 'chip: presa e tacca non sono più ripetute nella riga di testo');
+    await p2.evaluate(() => [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith('Max hang')).querySelector('.play').click()); await sleep(400);
+    ok(await p2.evaluate(() => [...document.querySelectorAll('#p-chips .chip')].map(c => c.textContent.trim()).join(',')) === '20 mm,Open hand', 'chip: anche nel timer, sotto il numero grande');
+    await p2.evaluate(() => { const c = [...document.querySelectorAll('#player button')].find(x => /End exercise/.test(x.textContent)); c && c.click(); }); await sleep(300);
+    await p2.evaluate(() => document.querySelectorAll('.overlay').forEach(o => o.remove()));
+  }
   for (const n of ['Overhead press', 'Pinch block']) {
     await p2.evaluate(n => [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith(n)).querySelector('.play').click(), n); await sleep(400);
     const bad = await p2.evaluate(() => {
