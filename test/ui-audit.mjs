@@ -83,10 +83,12 @@ for (const width of [390, 375, 320]) {
   await p2.evaluate(s => localStorage.setItem('allenamento.v1', s), readFileSync(BK, 'utf8')); await p2.reload(); await sleep(500);
   if (width === 390) {
     // Chip dei parametri (7 dic): presa, tacca, mani e superficie in evidenza nella riga del giorno e nel timer
-    const chips = n => p2.evaluate(n => { const r = [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith(n)); return [...r.querySelectorAll('.chip')].map(c => c.className.replace('chip ', '') + ':' + c.textContent.trim()).join(','); }, n);
+    const chips = n => p2.evaluate(n => { const r = [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith(n)); return [...r.querySelectorAll('.chip')].map(c => c.className.replace('chip ', '') + ':' + [...c.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim()).join(','); }, n);
     ok(await chips('Max hang') === 'c-edge:20 mm,c-grip:Open hand', 'chip: Max hang mostra tacca 20 mm e presa Open hand');
     ok(await chips('Pinch block') === 'c-grip:Pinch,c-hands:One hand', 'chip: Pinch block mostra presa Pinch e One hand');
     { const lb = await chips('Limit bouldering'); ok(/^c-surf:\S/.test(lb), 'chip: Limit bouldering mostra la superficie (' + lb + ')'); }
+    ok(await p2.evaluate(() => { const r = [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith('Limit bouldering')), m = r.querySelector('.c-surf .bmark'), map = { MoonBoard: 'M', 'Kilter Board': 'K', 'Tension Board': 'T' };
+      const name = r.querySelector('.c-surf').textContent.replace(m ? m.textContent : '', '').trim(); return map[name] ? m && m.textContent === map[name] && !r.querySelector('.c-surf svg') : !m; }), 'chip: le board hanno la loro iniziale colorata al posto della montagna (10 dic)');
     ok(await chips('Overhead press') === '', 'chip: nessun chip dove non ci sono parametri di presa o superficie');
     ok(await p2.evaluate(() => !/20 mm|Open hand/.test([...document.querySelectorAll('#view .blk .p')].map(x => x.textContent).join(' '))), 'chip: presa e tacca non sono più ripetute nella riga di testo');
     // Registrato sostituisce previsto (7 dic): Limit bouldering previsto 90 min, registrato 120 → 120 nella riga, nel totale

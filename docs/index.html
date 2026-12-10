@@ -440,6 +440,10 @@ html[data-vt=fade]::view-transition-new(view){animation:vt-fade-in .22s ease bot
 #player.tbl.auto .ctl #p-done{grid-column:auto;grid-row:auto;min-height:48px;font-size:15px}
 #player.tbl.auto .ctl #p-pause{order:1;grid-column:2;grid-row:1;margin:0;min-height:48px;font-size:17px}
 #player.tbl.auto .ctl #p-done{order:2}#player.tbl.auto .ctl #p-plus{order:3}
+/* Iniziale della board nel chip (10 dic): cerchio a contorno colorato — MoonBoard giallo, Kilter verde, Tension legno */
+.bmark{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;font-size:12px;font-weight:800;line-height:1;box-shadow:inset 0 0 0 1.5px currentColor;margin-left:-2px}
+.chips.big .bmark{width:24px;height:24px;font-size:14px;box-shadow:inset 0 0 0 2px currentColor}
+.bm-moonboard{color:#f4c84a}.bm-kilter{color:#3ddc84}.bm-tension{color:#c89b6d}
 </style>
 </head>
 <body>
@@ -2321,9 +2325,14 @@ review|other|Attempt review|10|`.split('\n').map(line => {
   };
   /** Chip dei parametri impostabili dell'esercizio. `big` = versione del timer. */
   function paramChips(ex, big) {
-    const parts = [...C.gripParts(ex), ...(ex && ex.surface ? [{ k: 'surf', label: surfName(ex.surface) }] : [])];
+    const parts = [...C.gripParts(ex), ...(ex && ex.surface ? [{ k: 'surf', label: surfName(ex.surface), surf: ex.surface }] : [])];
     if (!parts.length) return null;
-    return h('div', { class: 'chips' + (big ? ' big' : ''), role: 'list', 'aria-label': 'Setup' }, parts.map(p => h('span', { class: 'chip c-' + p.k, role: 'listitem' }, ico(ICONS[p.k]), p.label)));
+    return h('div', { class: 'chips' + (big ? ' big' : ''), role: 'list', 'aria-label': 'Setup' }, parts.map(p => h('span', { class: 'chip c-' + p.k, role: 'listitem' }, boardMark(p.surf) || ico(ICONS[p.k]), p.label)));
+  }
+  /** Board: iniziale in un cerchio colorato (scelta di Leo, 10 dic) al posto della montagna; niente loghi dei marchi. */
+  const BOARDS = { moonboard: 'M', kilter: 'K', tension: 'T' };
+  function boardMark(surf) {
+    return BOARDS[surf] ? h('span', { class: 'bmark bm-' + surf, 'aria-hidden': 'true' }, BOARDS[surf]) : null;
   }
   /** `rec` = registrazione dell'esercizio, se c'è: i suoi minuti e i suoi kg sostituiscono i previsti (regola del 7 dic). */
   function blockRow(b, onclick, drag, run, extra, rec) {
@@ -3145,7 +3154,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
         cloudOn() ? [btn('Restore from GitHub', cloudRestore, 'sm'), btn('Disconnect', async () => { if (await confirmDlg('Disconnect GitHub? The token is deleted from this device; backups already uploaded stay in the repository.', 'Disconnect')) { S.settings.gh = null; clearTimeout(cloudTimer); save(); render(); } }, 'sm danger')] : null));
   }
   /* ---------- Taccuino: note al volo durante la prova dell'app, con il contesto per poterle riprodurre ---------- */
-  const VERSION = '20261210.1815';
+  const VERSION = '20261210.1828';
   function noteSheet() {
     const text = h('textarea', { class: 'inp', placeholder: 'What is wrong, or what would you like to be different?' });
     const where = P ? 'timer: ' + P.steps[P.idx].name : (location.hash.slice(1) || 'home');
