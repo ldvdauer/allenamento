@@ -530,9 +530,14 @@
   };
   /** Chip dei parametri impostabili dell'esercizio. `big` = versione del timer. */
   function paramChips(ex, big) {
-    const parts = [...C.gripParts(ex), ...(ex && ex.surface ? [{ k: 'surf', label: surfName(ex.surface) }] : [])];
+    const parts = [...C.gripParts(ex), ...(ex && ex.surface ? [{ k: 'surf', label: surfName(ex.surface), surf: ex.surface }] : [])];
     if (!parts.length) return null;
-    return h('div', { class: 'chips' + (big ? ' big' : ''), role: 'list', 'aria-label': 'Setup' }, parts.map(p => h('span', { class: 'chip c-' + p.k, role: 'listitem' }, ico(ICONS[p.k]), p.label)));
+    return h('div', { class: 'chips' + (big ? ' big' : ''), role: 'list', 'aria-label': 'Setup' }, parts.map(p => h('span', { class: 'chip c-' + p.k, role: 'listitem' }, boardMark(p.surf) || ico(ICONS[p.k]), p.label)));
+  }
+  /** Board: iniziale in un cerchio colorato (scelta di Leo, 10 dic) al posto della montagna; niente loghi dei marchi. */
+  const BOARDS = { moonboard: 'M', kilter: 'K', tension: 'T' };
+  function boardMark(surf) {
+    return BOARDS[surf] ? h('span', { class: 'bmark bm-' + surf, 'aria-hidden': 'true' }, BOARDS[surf]) : null;
   }
   /** `rec` = registrazione dell'esercizio, se c'è: i suoi minuti e i suoi kg sostituiscono i previsti (regola del 7 dic). */
   function blockRow(b, onclick, drag, run, extra, rec) {
