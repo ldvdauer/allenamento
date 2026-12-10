@@ -108,6 +108,8 @@ for (const width of [390, 375, 320]) {
     ok(await p2.evaluate(() => { const r = [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith('Max hang')); return !r.querySelector('.kg'); }), 'Max hang registrato con i kg: la riga non mostra più i kg previsti');
     await p2.evaluate(() => { const S = __app.state; S.logs = S.logs.filter(l => l.id !== 'test-log'); location.hash = 'home'; }); await sleep(400);
     await p2.evaluate(() => [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith('Max hang')).querySelector('.play').click()); await sleep(400);
+    ok(await p2.evaluate(() => { const w = id => document.getElementById(id).getBoundingClientRect().width; return document.getElementById('p-done').textContent === 'Skip' && w('p-pause') > w('p-done') * 1.5 && document.getElementById('p-pause').classList.contains('pri'); }),
+      'timer, passo a tempo: Pause è il pulsante grande, Skip piccolo (10 dic)');
     ok(await p2.evaluate(() => [...document.querySelectorAll('#p-chips .chip')].map(c => c.textContent.trim()).join(',')) === '20 mm,Open hand', 'chip: anche nel timer, sotto il numero grande');
     await p2.evaluate(() => { const c = [...document.querySelectorAll('#player button')].find(x => /End exercise/.test(x.textContent)); c && c.click(); }); await sleep(300);
     await p2.evaluate(() => document.querySelectorAll('.overlay').forEach(o => o.remove()));

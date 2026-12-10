@@ -422,3 +422,10 @@ html[data-vt=fade]::view-transition-new(view){animation:vt-fade-in .22s ease bot
 .chip.c-surf .chip-i{fill:currentColor;stroke:none;opacity:.8}
 #p-chips .chips{justify-content:center;margin:8px 0 2px}
 .chips.big .chip{min-height:32px;font-size:15px;padding:0 12px 0 10px}.chips.big .chip-i{width:16px;height:16px}
+/* Pause grande, Skip piccolo nei passi a tempo (10 dic): ordine ‹ Back · Skip · +30 s, poi Pause a tutta larghezza */
+#player .ctl #p-back{order:0}#player .ctl #p-pause{order:1}#player .ctl #p-plus{order:2}#player .ctl #p-done{order:3}
+#player.auto .ctl #p-done{order:1;grid-column:auto;margin:0;min-height:44px;font-size:16px;font-weight:600}
+#player.auto .ctl #p-pause{order:3;grid-column:1/-1;margin-top:2px;min-height:62px;font-size:19px;font-weight:700}
+#player.tbl.auto .ctl #p-done{grid-column:auto;grid-row:auto;min-height:48px;font-size:15px}
+#player.tbl.auto .ctl #p-pause{order:1;grid-column:2;grid-row:1;margin:0;min-height:48px;font-size:17px}
+#player.tbl.auto .ctl #p-done{order:2}#player.tbl.auto .ctl #p-plus{order:3}

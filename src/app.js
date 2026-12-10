@@ -1815,6 +1815,8 @@
     $('p-next').textContent = 'Up next: ' + upNext(nx, ex);
     $('p-done').textContent = isAuto(st) ? 'Skip' : 'Done';
     $('p-done').className = 'btn ' + (isAuto(st) ? 'skip' : 'pri');
+    // Passi a tempo: il pulsante grande è Pause e Skip diventa piccolo (richiesta di Leo, 10 dic). Con Done resta grande Done.
+    $('player').classList.toggle('auto', isAuto(st)); $('p-pause').className = 'btn' + (isAuto(st) ? ' pri' : '');
     // "End exercise" solo quando serve: se l'ultimo passo si chiude con Done, i due pulsanti farebbero la stessa cosa (nota di Leo del 19 nov)
     $('p-quit').hidden = !nx && !isAuto(st);
     $('p-plus').disabled = st.kind === 'work';

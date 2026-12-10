@@ -433,6 +433,13 @@ html[data-vt=fade]::view-transition-new(view){animation:vt-fade-in .22s ease bot
 .chip.c-surf .chip-i{fill:currentColor;stroke:none;opacity:.8}
 #p-chips .chips{justify-content:center;margin:8px 0 2px}
 .chips.big .chip{min-height:32px;font-size:15px;padding:0 12px 0 10px}.chips.big .chip-i{width:16px;height:16px}
+/* Pause grande, Skip piccolo nei passi a tempo (10 dic): ordine ‹ Back · Skip · +30 s, poi Pause a tutta larghezza */
+#player .ctl #p-back{order:0}#player .ctl #p-pause{order:1}#player .ctl #p-plus{order:2}#player .ctl #p-done{order:3}
+#player.auto .ctl #p-done{order:1;grid-column:auto;margin:0;min-height:44px;font-size:16px;font-weight:600}
+#player.auto .ctl #p-pause{order:3;grid-column:1/-1;margin-top:2px;min-height:62px;font-size:19px;font-weight:700}
+#player.tbl.auto .ctl #p-done{grid-column:auto;grid-row:auto;min-height:48px;font-size:15px}
+#player.tbl.auto .ctl #p-pause{order:1;grid-column:2;grid-row:1;margin:0;min-height:48px;font-size:17px}
+#player.tbl.auto .ctl #p-done{order:2}#player.tbl.auto .ctl #p-plus{order:3}
 </style>
 </head>
 <body>
@@ -3138,7 +3145,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
         cloudOn() ? [btn('Restore from GitHub', cloudRestore, 'sm'), btn('Disconnect', async () => { if (await confirmDlg('Disconnect GitHub? The token is deleted from this device; backups already uploaded stay in the repository.', 'Disconnect')) { S.settings.gh = null; clearTimeout(cloudTimer); save(); render(); } }, 'sm danger')] : null));
   }
   /* ---------- Taccuino: note al volo durante la prova dell'app, con il contesto per poterle riprodurre ---------- */
-  const VERSION = '20261207.1946';
+  const VERSION = '20261210.1815';
   function noteSheet() {
     const text = h('textarea', { class: 'inp', placeholder: 'What is wrong, or what would you like to be different?' });
     const where = P ? 'timer: ' + P.steps[P.idx].name : (location.hash.slice(1) || 'home');
@@ -3599,6 +3606,8 @@ review|other|Attempt review|10|`.split('\n').map(line => {
     $('p-next').textContent = 'Up next: ' + upNext(nx, ex);
     $('p-done').textContent = isAuto(st) ? 'Skip' : 'Done';
     $('p-done').className = 'btn ' + (isAuto(st) ? 'skip' : 'pri');
+    // Passi a tempo: il pulsante grande è Pause e Skip diventa piccolo (richiesta di Leo, 10 dic). Con Done resta grande Done.
+    $('player').classList.toggle('auto', isAuto(st)); $('p-pause').className = 'btn' + (isAuto(st) ? ' pri' : '');
     // "End exercise" solo quando serve: se l'ultimo passo si chiude con Done, i due pulsanti farebbero la stessa cosa (nota di Leo del 19 nov)
     $('p-quit').hidden = !nx && !isAuto(st);
     $('p-plus').disabled = st.kind === 'work';
