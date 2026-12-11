@@ -443,7 +443,7 @@ html[data-vt=fade]::view-transition-new(view){animation:vt-fade-in .22s ease bot
 /* Iniziale della board nel chip (10 dic): cerchio a contorno colorato — MoonBoard giallo, Kilter verde, Tension legno */
 .bmark{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;font-size:12px;font-weight:800;line-height:1;box-shadow:inset 0 0 0 1.5px currentColor;margin-left:-2px}
 .chips.big .bmark{width:24px;height:24px;font-size:14px;box-shadow:inset 0 0 0 2px currentColor}
-.bm-moonboard{color:#f4c84a}.bm-kilter{color:#3ddc84}.bm-tension{color:#c89b6d}
+.bm-moonboard{color:#f4c84a}.bm-kilter{color:#3ddc84}.bm-tension{color:#c89b6d}.bm-kilter-hw{color:#e040fb} /* Kilter Homewall: fucsia-viola (11 dic) */
 /* Gym (11 dic): presa a contorno viola, stessa misura delle iniziali delle board */
 .chip.c-surf .gym-i{width:18px;height:18px;color:#b48cff;fill:none;stroke:currentColor;stroke-width:1.5;opacity:1}
 .chips.big .chip.c-surf .gym-i{width:22px;height:22px}
@@ -2337,8 +2337,15 @@ review|other|Attempt review|10|`.split('\n').map(line => {
   const BOARDS = { moonboard: 'M', kilter: 'K', tension: 'T' };
   /** Gym: una presa viola a contorno (opzione E scelta da Leo, 11 dic). */
   const gymMark = () => { const s = ico(ICONS.gym); s.setAttribute('class', 'chip-i gym-i'); return s; };
+  /** Superfici create da Leo: si riconosce la board dal nome (es. "Kilter HW"); la Kilter Homewall ha la K fucsia-viola (11 dic). */
+  const boardOf = surf => {
+    if (BOARDS[surf]) return surf;
+    const name = surfName(surf), b = C.inferSurface(name);
+    return b === 'kilter' && /\bhw\b|home\s?wall/i.test(name) ? 'kilter-hw' : BOARDS[b] ? b : null;
+  };
   function boardMark(surf) {
-    return BOARDS[surf] ? h('span', { class: 'bmark bm-' + surf, 'aria-hidden': 'true' }, BOARDS[surf]) : null;
+    const b = surf && boardOf(surf);
+    return b ? h('span', { class: 'bmark bm-' + b, 'aria-hidden': 'true' }, BOARDS[b.replace('-hw', '')]) : null;
   }
   /** `rec` = registrazione dell'esercizio, se c'è: i suoi minuti e i suoi kg sostituiscono i previsti (regola del 7 dic). */
   function blockRow(b, onclick, drag, run, extra, rec) {
@@ -3160,7 +3167,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
         cloudOn() ? [btn('Restore from GitHub', cloudRestore, 'sm'), btn('Disconnect', async () => { if (await confirmDlg('Disconnect GitHub? The token is deleted from this device; backups already uploaded stay in the repository.', 'Disconnect')) { S.settings.gh = null; clearTimeout(cloudTimer); save(); render(); } }, 'sm danger')] : null));
   }
   /* ---------- Taccuino: note al volo durante la prova dell'app, con il contesto per poterle riprodurre ---------- */
-  const VERSION = '20261211.1233';
+  const VERSION = '20261211.1737';
   function noteSheet() {
     const text = h('textarea', { class: 'inp', placeholder: 'What is wrong, or what would you like to be different?' });
     const where = P ? 'timer: ' + P.steps[P.idx].name : (location.hash.slice(1) || 'home');
