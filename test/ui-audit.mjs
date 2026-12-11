@@ -89,6 +89,11 @@ for (const width of [390, 375, 320]) {
     { const lb = await chips('Limit bouldering'); ok(/^c-surf:\S/.test(lb), 'chip: Limit bouldering mostra la superficie (' + lb + ')'); }
     ok(await p2.evaluate(() => { const r = [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith('Limit bouldering')), m = r.querySelector('.c-surf .bmark'), map = { MoonBoard: 'M', 'Kilter Board': 'K', 'Tension Board': 'T' };
       const name = r.querySelector('.c-surf').textContent.replace(m ? m.textContent : '', '').trim(); return map[name] ? m && m.textContent === map[name] && !r.querySelector('.c-surf svg') : !m; }), 'chip: le board hanno la loro iniziale colorata al posto della montagna (10 dic)');
+    ok(await p2.evaluate(() => { const S = __app.state, r = [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith('Limit bouldering'));
+      let ex = null; for (const p of S.plans) for (const w of p.weeks) for (const d of w) for (const x of d.sessions || []) for (const bl of x.blocks) if (bl.id === r.dataset.id) ex = S.exercises[bl.exId];
+      const was = ex.surface; ex.surface = 'gym'; __app.render();
+      const c = [...document.querySelectorAll('#view .chip.c-surf')].find(x => x.textContent.trim() === 'Gym'), good = !!c && !!c.querySelector('svg.gym-i') && !c.querySelector('.bmark') && getComputedStyle(c.querySelector('svg.gym-i')).fill === 'none';
+      ex.surface = was; __app.render(); return good; }), 'chip: Gym ha la sua icona (presa viola a contorno), non la montagna (11 dic)');
     ok(await chips('Overhead press') === '', 'chip: nessun chip dove non ci sono parametri di presa o superficie');
     ok(await p2.evaluate(() => !/20 mm|Open hand/.test([...document.querySelectorAll('#view .blk .p')].map(x => x.textContent).join(' '))), 'chip: presa e tacca non sono più ripetute nella riga di testo');
     // Registrato sostituisce previsto (7 dic): Limit bouldering previsto 90 min, registrato 120 → 120 nella riga, nel totale
