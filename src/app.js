@@ -539,8 +539,15 @@
   const BOARDS = { moonboard: 'M', kilter: 'K', tension: 'T' };
   /** Gym: una presa viola a contorno (opzione E scelta da Leo, 11 dic). */
   const gymMark = () => { const s = ico(ICONS.gym); s.setAttribute('class', 'chip-i gym-i'); return s; };
+  /** Superfici create da Leo: si riconosce la board dal nome (es. "Kilter HW"); la Kilter Homewall ha la K fucsia-viola (11 dic). */
+  const boardOf = surf => {
+    if (BOARDS[surf]) return surf;
+    const name = surfName(surf), b = C.inferSurface(name);
+    return b === 'kilter' && /\bhw\b|home\s?wall/i.test(name) ? 'kilter-hw' : BOARDS[b] ? b : null;
+  };
   function boardMark(surf) {
-    return BOARDS[surf] ? h('span', { class: 'bmark bm-' + surf, 'aria-hidden': 'true' }, BOARDS[surf]) : null;
+    const b = surf && boardOf(surf);
+    return b ? h('span', { class: 'bmark bm-' + b, 'aria-hidden': 'true' }, BOARDS[b.replace('-hw', '')]) : null;
   }
   /** `rec` = registrazione dell'esercizio, se c'è: i suoi minuti e i suoi kg sostituiscono i previsti (regola del 7 dic). */
   function blockRow(b, onclick, drag, run, extra, rec) {
