@@ -148,6 +148,12 @@ for (const width of [390, 375, 320]) {
       return { out: [...new Set(out)], small, cols, n: document.querySelectorAll('#p-table .tb-r').length };
     });
     if (SHOTS) await p2.screenshot({ path: `${SHOTS}/ui-table-${width}-${n.split(' ')[0]}.png` });
+    // L/R raggruppati (11 dic): una card per serie con L e R dentro, numero una volta sola, serie in corso evidenziata
+    const grp = await p2.evaluate(() => { const sets = [...document.querySelectorAll('#p-table .set')];
+      return { n: sets.length, rows: document.querySelectorAll('#p-table .tb-r').length, ok: sets.length > 0 && sets.every((g, k) => g.querySelector('.set-n').textContent === String(k + 1) && [...g.querySelectorAll('.tb-r')].map(r => r.querySelector('.tb-side').textContent).join('') === 'LR' && [...g.querySelectorAll('.tb-r .tb-n')].every(e => getComputedStyle(e).display === 'none')),
+        cur: sets.findIndex(g => g.classList.contains('cur')) };
+    });
+    ok(grp.ok && grp.rows === grp.n * 2 && grp.cur === 0, `timer ${n} a ${width}px: ${grp.n} serie raggruppate, ognuna con L e R e il numero una volta sola; la prima è quella in corso`);
     ok(bad.n > 0 && bad.out.length === 0 && bad.small === 0, `timer ${n} a ${width}px: ${bad.n} righe (${bad.cols.join(' · ')}), tutto dentro la riga, pulsanti ≥ 44` + (bad.out.length ? ' — ' + bad.out.slice(0, 3).join('; ') : '') + (bad.small ? ` — ${bad.small} pulsanti piccoli` : ''));
     await p2.evaluate(() => { const c = [...document.querySelectorAll('#player button')].find(x => /End exercise/.test(x.textContent)); c && c.click(); }); await sleep(300);
     await p2.evaluate(() => document.querySelectorAll('.overlay').forEach(o => o.remove()));

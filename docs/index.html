@@ -447,6 +447,23 @@ html[data-vt=fade]::view-transition-new(view){animation:vt-fade-in .22s ease bot
 /* Gym (11 dic): presa a contorno viola, stessa misura delle iniziali delle board */
 .chip.c-surf .gym-i{width:18px;height:18px;color:#b48cff;fill:none;stroke:currentColor;stroke-width:1.5;opacity:1}
 .chips.big .chip.c-surf .gym-i{width:22px;height:22px}
+/* ---------- Serie L/R raggruppate nel timer (11 dic, opzione A) ---------- */
+#p-table .set{display:flex;align-items:stretch;background:var(--card);border:2px solid transparent;border-radius:16px;margin-bottom:8px;min-width:0}
+#p-table .set.cur{border-color:var(--ac)}
+#p-table .set-n{flex:none;width:46px;display:grid;place-items:center;border-right:1px solid rgba(255,255,255,.08)}
+#p-table .set.done .set-n .tb-n{background:var(--ac);color:#0e1012;border-color:var(--ac)}
+#p-table .set-rows{flex:1;min-width:0}
+#p-table .tb-r.in-set{background:none;border:0;margin:0;border-radius:0}
+#p-table .tb-r.in-set+.tb-r.in-set{border-top:1px solid rgba(255,255,255,.08)}
+#p-table .tb-r.in-set .tb-n{display:none}
+#p-table .tb-r.in-set.cur{background:rgba(61,242,124,.08)}
+#p-table .set .set-rows .tb-r.in-set:first-child.cur{border-radius:14px 14px 0 0}
+#p-table .set .set-rows .tb-r.in-set:last-child.cur{border-radius:0 0 14px 14px}
+#p-table .tb-r.in-set .tb-side{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;color:var(--tx);font-size:12px;font-weight:800;flex:none}
+#p-table .tb-r.in-set.done .tb-side{background:var(--ac);border-color:var(--ac);color:#0e1012}
+#p-table .tb-r.in-set.cur .tb-side{border-color:var(--ac);color:var(--ac)}
+#p-table .tb-r.in-set.skip .tb-side{opacity:.5}
+@media (max-width:360px){#p-table .set-n{width:32px}#p-table .set-n .tb-n{width:26px;height:26px;font-size:13px}#p-table .tb-r.in-set{padding:6px 2px 6px 4px;gap:3px}#p-table .tb-r.in-set .tb-c{gap:3px}#p-table .tb-r.in-set .tb-side{width:20px;height:20px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -3167,7 +3184,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
         cloudOn() ? [btn('Restore from GitHub', cloudRestore, 'sm'), btn('Disconnect', async () => { if (await confirmDlg('Disconnect GitHub? The token is deleted from this device; backups already uploaded stay in the repository.', 'Disconnect')) { S.settings.gh = null; clearTimeout(cloudTimer); save(); render(); } }, 'sm danger')] : null));
   }
   /* ---------- Taccuino: note al volo durante la prova dell'app, con il contesto per poterle riprodurre ---------- */
-  const VERSION = '20261211.1737';
+  const VERSION = '20261211.1745';
   function noteSheet() {
     const text = h('textarea', { class: 'inp', placeholder: 'What is wrong, or what would you like to be different?' });
     const where = P ? 'timer: ' + P.steps[P.idx].name : (location.hash.slice(1) || 'home');
@@ -3770,7 +3787,22 @@ review|other|Attempt review|10|`.split('\n').map(line => {
       P.steps.splice(at, 0, ...extra);
       draw();
     };
-    box.replaceChildren(head, ...rows, h('div', { class: 'tb-f' },
+    // Esercizi L/R (scelta A di Leo, 11 dic): una card per serie con il numero una volta sola a sinistra e L e R una sotto l'altra,
+    // così le due metà non sembrano due serie diverse. Le righe restano le stesse (stessi controlli, stessa registrazione).
+    const items = [];
+    rows.forEach((el, i) => {
+      const x = P.rows[i], prev = items[items.length - 1];
+      if (climb || !x.side || !x.round) { items.push(el); return; }
+      el.classList.add('in-set');
+      if (prev && prev.dataset && prev.dataset.round === String(x.round)) { prev.querySelector('.set-rows').append(el); return; }
+      items.push(h('div', { class: 'set', 'data-round': String(x.round), role: 'group', 'aria-label': 'Set ' + x.round }, h('div', { class: 'set-n' }, h('span', { class: 'tb-n' }, String(x.round))), h('div', { class: 'set-rows' }, el)));
+    });
+    for (const g of items) if (g.classList.contains('set')) {
+      const rs = [...g.querySelectorAll('.tb-r')];
+      g.classList.toggle('cur', rs.some(r => r.classList.contains('cur')));
+      g.classList.toggle('done', rs.every(r => r.classList.contains('done')));
+    }
+    box.replaceChildren(head, ...items, h('div', { class: 'tb-f' },
       cur >= 0 ? h('button', { type: 'button', class: 'linkbtn', onclick: skip }, climb ? 'Skip climb' : 'Skip set') : h('span'),
       h('button', { type: 'button', class: 'linkbtn', onclick: add }, climb ? '+ Add climb' : '+ Add set')));
   }

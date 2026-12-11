@@ -1972,7 +1972,22 @@
       P.steps.splice(at, 0, ...extra);
       draw();
     };
-    box.replaceChildren(head, ...rows, h('div', { class: 'tb-f' },
+    // Esercizi L/R (scelta A di Leo, 11 dic): una card per serie con il numero una volta sola a sinistra e L e R una sotto l'altra,
+    // così le due metà non sembrano due serie diverse. Le righe restano le stesse (stessi controlli, stessa registrazione).
+    const items = [];
+    rows.forEach((el, i) => {
+      const x = P.rows[i], prev = items[items.length - 1];
+      if (climb || !x.side || !x.round) { items.push(el); return; }
+      el.classList.add('in-set');
+      if (prev && prev.dataset && prev.dataset.round === String(x.round)) { prev.querySelector('.set-rows').append(el); return; }
+      items.push(h('div', { class: 'set', 'data-round': String(x.round), role: 'group', 'aria-label': 'Set ' + x.round }, h('div', { class: 'set-n' }, h('span', { class: 'tb-n' }, String(x.round))), h('div', { class: 'set-rows' }, el)));
+    });
+    for (const g of items) if (g.classList.contains('set')) {
+      const rs = [...g.querySelectorAll('.tb-r')];
+      g.classList.toggle('cur', rs.some(r => r.classList.contains('cur')));
+      g.classList.toggle('done', rs.every(r => r.classList.contains('done')));
+    }
+    box.replaceChildren(head, ...items, h('div', { class: 'tb-f' },
       cur >= 0 ? h('button', { type: 'button', class: 'linkbtn', onclick: skip }, climb ? 'Skip climb' : 'Skip set') : h('span'),
       h('button', { type: 'button', class: 'linkbtn', onclick: add }, climb ? '+ Add climb' : '+ Add set')));
   }
