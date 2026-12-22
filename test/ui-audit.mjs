@@ -104,6 +104,24 @@ for (const width of [390, 375, 320]) {
       const was = ex.surface; S.surfaces.push({ key: 's-campus-test', name: 'Campus Board' }); ex.surface = 's-campus-test'; __app.render();
       const c = row().querySelector('.c-surf'), i = c.querySelector('svg.campus-i'), good = c.textContent.trim() === 'Campus Board' && !!i && !c.querySelector('.bmark') && getComputedStyle(i).stroke === 'rgb(255, 122, 89)' && getComputedStyle(i).fill === 'none';
       ex.surface = was; S.surfaces = S.surfaces.filter(x => x.key !== 's-campus-test'); __app.render(); return good; }), 'chip: la superficie Campus Board ha i listelli color corallo, non la montagna (22 dic)');
+    // Campus (22 dic): nel timer serie e ripetizioni, niente gradi; la registrazione ha le serie e nessun dato di arrampicata
+    for (const [std, name, rounds, reps] of [['campus-3-moves', 'Campus-3 Moves Max', 4, 3], ['campus', 'Campus board', 5, 1]]) {
+      const id = await p2.evaluate((std, name, rounds, reps) => { const S = __app.state, r = [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith('Limit bouldering')), id = r.dataset.id;
+        window.__logs = JSON.stringify(S.logs);
+        for (const p of S.plans) for (const w of p.weeks) for (const d of w) for (const x of d.sessions || []) for (const bl of x.blocks) if (bl.id === id) { window.__ex = [bl.exId, S.exercises[bl.exId]];
+          S.exercises[bl.exId] = { ...S.exercises[bl.exId], std, name, slot: 'wall', location: 'wall', surface: 'gym', load: null, interval: { rounds, reps, workSeconds: 45, restSeconds: 180, cues: [], selfPaced: true } }; }
+        __app.render(); document.querySelector(`#view .blk[data-id="${id}"] .play`).click(); return id; }, std, name, rounds, reps); await sleep(400);
+      const t = await p2.evaluate(() => ({ rows: document.querySelectorAll('#p-table .tb-r').length, head: document.querySelector('#p-table .tb-h').innerText.replace(/\s+/g, ' ').trim(), sel: !!document.querySelector('#p-table select'), vals: [...document.querySelectorAll('#p-table .stp-v')].map(x => x.textContent).join(',') }));
+      ok(t.rows === rounds && t.head === 'Set Reps' && !t.sel && t.vals === Array(rounds).fill(reps).join(','), `timer ${name}: ${rounds} serie con ${reps} ripetizioni, nessun grado`);
+      if (SHOTS) await p2.screenshot({ path: `${SHOTS}/ui-campus-${reps}.png` });
+      await p2.evaluate(() => [...document.querySelectorAll('#p-table .stp-b')].find(b => b.textContent === '−').click()); // una ripetizione in meno: vale anche per le serie dopo
+      for (let k = 0; k < rounds * 2 && await p2.evaluate(() => !document.querySelector('.sheet')); k++) { await p2.evaluate(() => document.getElementById('p-done').click()); await sleep(60); }
+      const sum = await p2.evaluate(() => document.querySelector('.sheet .sum').textContent);
+      await p2.evaluate(() => [...document.querySelectorAll('.sheet button')].find(b => b.textContent === 'Save').click()); await sleep(200);
+      const rec = await p2.evaluate(id => { const l = __app.state.logs.flatMap(l => l.blocks || []).find(b => b.bid === id); return { sets: l.sets, climb: !!l.climb, reps: l.rows.map(x => x.reps), missed: l.repsMissed }; }, id);
+      ok(sum.startsWith(`${rounds}/${rounds} sets`) && rec.sets.done === rounds && !rec.climb && rec.reps.every(x => x === reps - 1) && rec.missed === rounds, `registrazione ${name}: ${sum}, senza grado`);
+      await p2.evaluate(() => { const S = __app.state; S.exercises[window.__ex[0]] = window.__ex[1]; S.logs = JSON.parse(window.__logs); __app.render(); document.querySelectorAll('.overlay').forEach(o => o.remove()); }); await sleep(100);
+    }
     ok(await chips('Overhead press') === '', 'chip: nessun chip dove non ci sono parametri di presa o superficie');
     ok(await p2.evaluate(() => !/20 mm|Open hand/.test([...document.querySelectorAll('#view .blk .p')].map(x => x.textContent).join(' '))), 'chip: presa e tacca non sono più ripetute nella riga di testo');
     // Registrato sostituisce previsto (7 dic): Limit bouldering previsto 90 min, registrato 120 → 120 nella riga, nel totale

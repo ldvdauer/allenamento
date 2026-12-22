@@ -1846,7 +1846,9 @@
   /* ---- Tabella sotto il timer (fase B, ispirata a Lattice): si compila durante l'esercizio ----
      Serie: una riga per serie (L/R separate) con reps e kg in più rispetto al peso corporeo, precompilati.
      Arrampicata: una riga per blocco/via con il grado (scala della superficie). Skip e Add; a fine esercizio una conferma breve. */
-  const isClimbEx = ex => ex.slot === 'wall' || !!ex.surface;
+  // Il campus sta in Strength come l'arrampicata, ma si conta a serie e movimenti: niente grado (nota di Leo, 22 dic).
+  const CAMPUS_STD = ['campus', 'campus-3-moves'];
+  const isClimbEx = ex => !CAMPUS_STD.includes(ex.std) && (ex.slot === 'wall' || !!ex.surface);
   /** Ultimi kg registrati per questo esercizio (per lato), per precompilare. */
   function lastKgs(ex) {
     const key = exKey(ex);
@@ -2040,7 +2042,7 @@
   const defMinutes = (ms, b) => (ms >= 30000 ? Math.max(1, Math.round(ms / 60000)) : b.minutes || 0);
   function recordSheet(r, b, ms, sets, prev, table) {
     if (table) return confirmSheet(r, b, ms, table);
-    const ex = S.exercises[b.exId], m = maxes(), isClimb = ex.slot === 'wall' || !!ex.surface;
+    const ex = S.exercises[b.exId], m = maxes(), isClimb = isClimbEx(ex) || !!(prev && prev.climb); // una registrazione già fatta con il grado lo conserva
     const min = numInp(prev ? Math.round(ms / 60000) : defMinutes(ms, b)), note = h('input', { placeholder: 'Optional', value: prev && prev.note || '' });
     const isTest = !!(ex.load && ex.load.test), planned = /^kg: add /.test(loadHint(ex)) ? '' : loadHint(ex);
     // Carico e RPE per ogni esercizio di forza: sono lo storico da cui nasce la proposta della volta dopo.
