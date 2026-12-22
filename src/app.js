@@ -527,16 +527,20 @@
     grip: 'M3 9V5.5a1.2 1.2 0 0 1 2.4 0V8M5.4 8V3.8a1.2 1.2 0 0 1 2.4 0V8M7.8 8V4.3a1.2 1.2 0 0 1 2.4 0V8.5M10.2 8.5V6a1.2 1.2 0 0 1 2.4 0v3.5c0 2.6-1.9 4.5-4.5 4.5H7.4C5 14 3 12 3 9.5', // dita
     hands: 'M8 2.5v11M5.5 5 8 2.5 10.5 5', // una mano sola: freccia singola
     surf: 'M1.5 13.5 6 5l3 5 2-3 3.5 6.5z', // parete
+    campus: 'M1.5 13h5M5.5 8h5M9.5 3h5', // listelli del campus, scala 1-4-7
     gym: 'M2 11C2 6 5 2.5 9.5 2.5c2.8 0 4.5 1.8 4.5 4.3 0 3.6-3.7 6.7-8.6 6.7C3.4 13.5 2 12.6 2 11zM9 6.6a.9.9 0 1 0 0 1.8.9.9 0 1 0 0-1.8', // una presa (scelta di Leo, 11 dic)
   };
   /** Chip dei parametri impostabili dell'esercizio. `big` = versione del timer. */
   function paramChips(ex, big) {
     const parts = [...C.gripParts(ex), ...(ex && ex.surface ? [{ k: 'surf', label: surfName(ex.surface), surf: ex.surface }] : [])];
     if (!parts.length) return null;
-    return h('div', { class: 'chips' + (big ? ' big' : ''), role: 'list', 'aria-label': 'Setup' }, parts.map(p => h('span', { class: 'chip c-' + p.k, role: 'listitem' }, boardMark(p.surf) || (p.surf === 'gym' ? gymMark() : ico(ICONS[p.k])), p.label)));
+    return h('div', { class: 'chips' + (big ? ' big' : ''), role: 'list', 'aria-label': 'Setup' }, parts.map(p => h('span', { class: 'chip c-' + p.k, role: 'listitem' }, boardMark(p.surf) || (p.surf === 'gym' ? gymMark() : p.surf && isCampus(p.surf) ? campusMark() : ico(ICONS[p.k])), p.label)));
   }
   /** Board: iniziale in un cerchio colorato (scelta di Leo, 10 dic) al posto della montagna; niente loghi dei marchi. */
   const BOARDS = { moonboard: 'M', kilter: 'K', tension: 'T' };
+  /** Campus Board: superficie creata da Leo, riconosciuta dal nome; tre listelli sfalsati che salgono, color corallo (22 dic). */
+  const isCampus = surf => /\bcampus\b/i.test(surfName(surf));
+  const campusMark = () => { const s = ico(ICONS.campus); s.setAttribute('class', 'chip-i campus-i'); return s; };
   /** Gym: una presa viola a contorno (opzione E scelta da Leo, 11 dic). */
   const gymMark = () => { const s = ico(ICONS.gym); s.setAttribute('class', 'chip-i gym-i'); return s; };
   /** Superfici create da Leo: si riconosce la board dal nome (es. "Kilter HW"); la Kilter Homewall ha la K fucsia-viola (11 dic). */
