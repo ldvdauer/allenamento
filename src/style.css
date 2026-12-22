@@ -453,3 +453,6 @@ html[data-vt=fade]::view-transition-new(view){animation:vt-fade-in .22s ease bot
 #p-table .tb-r.in-set.cur .tb-side{border-color:var(--ac);color:var(--ac)}
 #p-table .tb-r.in-set.skip .tb-side{opacity:.5}
 @media (max-width:360px){#p-table .set-n{width:32px}#p-table .set-n .tb-n{width:26px;height:26px;font-size:13px}#p-table .tb-r.in-set{padding:6px 2px 6px 4px;gap:3px}#p-table .tb-r.in-set .tb-c{gap:3px}#p-table .tb-r.in-set .tb-side{width:20px;height:20px;font-size:12px}}
+/* Campus Board (22 dic): tre listelli che salgono, corallo */
+.chip.c-surf .campus-i{width:18px;height:18px;color:#ff7a59;fill:none;stroke:currentColor;stroke-width:2.4;opacity:1}
+.chips.big .chip.c-surf .campus-i{width:22px;height:22px}

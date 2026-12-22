@@ -99,6 +99,11 @@ for (const width of [390, 375, 320]) {
       const hw = (S.surfaces || []).find(x => /kilter/i.test(x.name) && /\bhw\b|home\s?wall/i.test(x.name)); if (!hw) return 'manca la superficie Kilter HW nel backup';
       const was = ex.surface, chk = k => { ex.surface = k; __app.render(); const m = [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith('Limit bouldering')).querySelector('.c-surf .bmark'); return m ? m.textContent + ' ' + getComputedStyle(m).color : 'nessuna'; };
       const res = [chk(hw.key), chk('kilter')]; ex.surface = was; __app.render(); return res.join(' | '); }) === 'K rgb(224, 64, 251) | K rgb(61, 220, 132)', 'chip: Kilter HW ha la K fucsia-viola, la Kilter Board resta verde (11 dic)');
+    ok(await p2.evaluate(() => { const S = __app.state, row = () => [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith('Limit bouldering'));
+      const id = row().dataset.id; let ex = null; for (const p of S.plans) for (const w of p.weeks) for (const d of w) for (const x of d.sessions || []) for (const bl of x.blocks) if (bl.id === id) ex = S.exercises[bl.exId];
+      const was = ex.surface; S.surfaces.push({ key: 's-campus-test', name: 'Campus Board' }); ex.surface = 's-campus-test'; __app.render();
+      const c = row().querySelector('.c-surf'), i = c.querySelector('svg.campus-i'), good = c.textContent.trim() === 'Campus Board' && !!i && !c.querySelector('.bmark') && getComputedStyle(i).stroke === 'rgb(255, 122, 89)' && getComputedStyle(i).fill === 'none';
+      ex.surface = was; S.surfaces = S.surfaces.filter(x => x.key !== 's-campus-test'); __app.render(); return good; }), 'chip: la superficie Campus Board ha i listelli color corallo, non la montagna (22 dic)');
     ok(await chips('Overhead press') === '', 'chip: nessun chip dove non ci sono parametri di presa o superficie');
     ok(await p2.evaluate(() => !/20 mm|Open hand/.test([...document.querySelectorAll('#view .blk .p')].map(x => x.textContent).join(' '))), 'chip: presa e tacca non sono più ripetute nella riga di testo');
     // Registrato sostituisce previsto (7 dic): Limit bouldering previsto 90 min, registrato 120 → 120 nella riga, nel totale
