@@ -311,7 +311,7 @@ test('backup: la validazione rifiuta strutture incomplete', () => {
 });
 
 test('libreria standard: voci valide, versioni e abbinamento dei nomi', () => {
-  assert.ok(C.LIBRARY.length >= 48 && C.LIBRARY.length <= 55);
+  assert.ok(C.LIBRARY.length >= 48 && C.LIBRARY.length <= 56);
   assert.equal(new Set(C.LIBRARY.map(x => x.key)).size, C.LIBRARY.length);
   for (const x of C.LIBRARY) {
     assert.ok(C.SECTIONS[x.section], x.key);
@@ -861,4 +861,14 @@ test('una volta registrato, il valore registrato sostituisce il previsto (7 dic)
   assert.equal(C.blockMinutes(s.blocks[1], l), 10, 'registrato senza minuti: restano i previsti');
   assert.equal(C.blockMinutes(s.blocks[2], l), 5, 'non registrato: previsti');
   assert.equal(C.sessionMinutesLogged(s, l), 120 + 10 + 5 + 7, 'giornata: 120 al posto di 90, più un esercizio registrato e poi tolto (7)');
+});
+
+test('Campus-3 Moves Max: esercizio standard distinto da Campus board, 4 serie da 3 movimenti', () => {
+  // Anche scritto in altri modi non deve finire sotto "Campus board": mescolerebbe due storici diversi
+  for (const n of ['Campus-3 Moves Max', 'campus 3 moves max', 'Campus - 3 moves', 'Campus 3-move max']) assert.equal(C.matchStd(n), 'campus-3-moves', n);
+  for (const n of ['Campus board', 'Campus', 'Campus 1-4-7', 'Campus 3 sets']) assert.equal(C.matchStd(n), 'campus', n);
+  const v = C.stdVariant('campus-3-moves');
+  assert.deepEqual([C.exName(v), C.STD[v.std].section, v.slot], ['Campus-3 Moves Max', 'strength', 'wall']);
+  assert.deepEqual([v.interval.rounds, v.interval.reps, v.interval.restSeconds, v.interval.selfPaced], [4, 3, 180, true]);
+  assert.equal(C.intervalMinutes(v.interval), v.minutes); // i minuti della libreria coincidono con quelli del timer
 });
