@@ -442,7 +442,7 @@ const importOv = async date => { await go('programmes'); await (await pg.$('#vie
   await pg.evaluate(d => { document.querySelector('.sheet input[type=date]').value = d; }, date); await clickText('Import', '.sheet'); await sleep(150); };
 await importOv('2026-11-20');
 let ovt = await txt('.sheet');
-ok(ovt.includes('Programmes overlap') && ovt.includes('You are importing “Karma 8A+”. The current programme “Karma 8A+”') && ovt.includes('never changed') && ovt.includes('Use the new one from 26 Nov') && ovt.includes('stops on 25 Nov (today stays as you logged it)') && /Keep the current one, start the new one on \d+ \w+/.test(ovt), 'import sovrapposto: avviso con le due scelte (oggi è già iniziato: si sostituisce da domani)');
+ok(ovt.includes('Programmes overlap') && ovt.includes('“Karma 8A+” and “Karma 8A+” both have training on') && ovt.includes('never changed') && /Use the new one from \d+ \w+/.test(ovt) && ovt.includes('Today stays as you logged it') && /Keep the current one, start the new one on \d+ \w+/.test(ovt), 'import sovrapposto: avviso con le due scelte (oggi è già iniziato: si sostituisce da domani)');
 await shot('9b-sovrapposti');
 await clickText('Don\'t import', '.sheet'); await sleep(80);
 ok(await pg.evaluate(n => __app.state.plans.length === n, nPlansOv) && await snapOv() === before3, 'Don\'t import: niente importato');
@@ -450,8 +450,8 @@ await pg.evaluate(() => document.querySelectorAll('.overlay').forEach(o => o.rem
 await importOv('2026-11-20');
 await clickText('Use the new one from', '.sheet'); await sleep(200);
 const rep = await pg.evaluate(id => { const st = __app.state, old = st.plans.find(p => p.id === id), nw = st.plans[st.plans.length - 1];
-  return { until: old.shownUntil, from: nw.shownFrom, n: st.plans.length }; }, oldId);
-ok(rep.until === '2026-11-25' && rep.from === '2026-11-26' && rep.n === nPlansOv + 1 && await snapOv() === before3, 'Replace: il vecchio programma finisce oggi (già iniziato), il nuovo parte domani; registrazioni, test e viaggi identici');
+  return { until: old.shownUntil, first: Core.sessionDays(nw)[0], shared: Core.sharedDays(old, nw, '2026-11-25'), today: !!Core.locate(old, '2026-11-25'), from: nw.shownFrom, n: st.plans.length }; }, oldId);
+ok(rep.until < rep.first && !rep.shared.length && rep.today && rep.from === '2026-11-26' && rep.n === nPlansOv + 1 && await snapOv() === before3, 'Replace: il vecchio programma finisce oggi (già iniziato), il nuovo parte domani; registrazioni, test e viaggi identici');
 await go('calendar-2026-11-27');
 ok((await pg.$$eval('#view .card', c => c.filter(x => /min|Done/.test(x.innerText) && x.querySelector('.blk')).length)) <= 1, 'dopo Replace: una sola giornata per giorno');
 await go('calendar-2026-11-25');
