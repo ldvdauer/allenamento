@@ -757,8 +757,9 @@
   function viewWeek(args) {
     const t = C.todayISO(), mon = C.mondayOf(C.validISO(args.join('-')) || t), days = [0, 1, 2, 3, 4, 5, 6].map(i => C.addDays(mon, i));
     const goWeek = iso => swap(iso === C.mondayOf(t) ? 'week' : 'week-' + iso);
-    // Programma della settimana: "Karma - Fase 1 · Week 2 of 4" (il primo che ha giorni visibili in questa settimana)
-    const plan = S.plans.map(p => ({ p, pos: days.map(d => C.locate(p, d)).find(Boolean) })).find(x => x.pos);
+    // Programma della settimana: "Karma - Fase 1 · Week 2 of 4" (quello con più giornate in questa settimana)
+    const inWeek = p => C.sessionDays(p, mon).filter(d => d <= days[6]).length;
+    const plan = S.plans.map(p => ({ p, n: inWeek(p), pos: days.map(d => C.locate(p, d)).find(Boolean) })).filter(x => x.pos).sort((a, b) => b.n - a.n)[0];
     const m0 = C.fromISO(mon), m6 = C.fromISO(days[6]);
     const month = m0.getMonth() === m6.getMonth() ? MONTHS_FULL[m0.getMonth()] : `${MONTHS_FULL[m0.getMonth()]} – ${MONTHS_FULL[m6.getMonth()]}`;
     const cell = iso => {
@@ -883,13 +884,13 @@
     const ov = openSheet('Programme', [field('Name', title), field('First training day on', start),
       logged ? h('p', { class: 'sub' }, 'Already started: the first day cannot be moved, so what you logged stays on its days.') : null,
       h('p', { class: 'sub' }, `${p.weeks.length} weeks · until ${fmtDate(C.dateOf(p, p.weeks.length - 1, 6))}. Days are edited from the calendar.`),
-      btn('Save', () => { p.title = title.value.trim().slice(0, 80) || p.title; if (!logged && C.validISO(start.value)) { p.startDate = C.startForFirst(p, start.value); if (p.shownFrom && p.startDate >= p.shownFrom) delete p.shownFrom; } done(); }, 'pri block'),
+      btn('Save', () => { p.title = title.value.trim().slice(0, 80) || p.title; if (!logged && C.validISO(start.value)) { p.startDate = C.startForFirst(p, start.value); if (p.shownFrom && p.startDate >= p.shownFrom) delete p.shownFrom; C.movePauses(S, p, C.todayISO()); } done(); }, 'pri block'),
       h('div', { class: 'btns' }, btn('Export .yaml', () => exportSheet('Export programme', p.title.replace(/[^\w+-]+/g, '_') + '.yaml', C.exportYaml(p, S.exercises)), 'sm'),
         btn('Delete programme', async () => {
           // Le giornate già registrate restano nel calendario (come giornate singole): eliminare un programma non toglie mai nulla di fatto
           const n = S.logs.filter(l => { const x = C.sessionDates({ plans: [p] }, true).get(l.sid); return x && x.date === l.date; }).length;
           const msg = n ? `Delete "${p.title}"? ${n > 1 ? `The ${n} days you already logged stay` : 'The day you already logged stays'} in the calendar with everything you logged; the other days are removed.` : `Delete "${p.title}"? Its days are removed from the calendar.`;
-          if (await confirmDlg(msg, 'Delete')) { const kept = C.deletePlan(S, p); done(); if (kept) toast(`Programme deleted. ${kept} logged day${kept > 1 ? 's' : ''} kept.`); }
+          if (await confirmDlg(msg, 'Delete')) { C.endPauses(S, p, C.todayISO()); const kept = C.deletePlan(S, p); done(); if (kept) toast(`Programme deleted. ${kept} logged day${kept > 1 ? 's' : ''} kept.`); }
         }, 'sm danger'))]);
   }
 
@@ -933,7 +934,14 @@
     if (obj && C.validState(obj)) { backupSheet(obj); return; }
     const r = C.importYaml(text, { surfaces: S.surfaces, testDefs: S.testDefs }); // lancia con tutti gli errori: lo stato non viene toccato
     const title = h('input', { value: r.plan.title }), start = h('input', { type: 'date', value: r.firstSession || C.todayISO() });
-    const ov = openSheet('Import programme', [h('p', { class: 'sub' }, `${r.plan.weeks.length} weeks. Choose when it starts: its days appear in the calendar.`),
+    // Giorni e date vere (le "settimane" di calendario confondevano: 5 giorni da giovedì a lunedì ne occupano due)
+    const span = h('p', { class: 'sum' }), showSpan = () => {
+      const iso = C.validISO(start.value); if (!iso) { span.textContent = ''; return; }
+      const days = C.sessionDays({ ...r.plan, startDate: C.startForFirst(r.plan, iso) });
+      span.textContent = `${days.length} training day${days.length === 1 ? '' : 's'} · ${fmtSpan(days)}`;
+    };
+    start.addEventListener('input', showSpan); start.addEventListener('change', showSpan); showSpan();
+    const ov = openSheet('Import programme', [span, h('p', { class: 'sub' }, 'Choose when it starts: its days appear in the calendar.'),
       field('Name', title), field('First training day on', start),
       h('p', { class: 'sub' }, 'The other days keep their order and the gaps between them.'),
       btn('Import', () => {
@@ -962,26 +970,33 @@
         ov.remove(); overlapSheet(r.plan, over, today, commit);
       }, 'pri block')]);
   }
-  /** Il nuovo programma si sovrappone a uno già presente: sostituirne i giorni rimasti o partire dopo la sua fine.
-      In nessun caso si toccano registrazioni, test o giorni passati. */
-  /** Il programma importato ha giorni in comune con uno già nel calendario: due scelte chiare, con le date
-      (nota di Leo del 24 nov: la domanda era ambigua). Le registrazioni non si toccano mai. */
+  const fmtDay = iso => WD_FULL[wdIdx(iso)].slice(0, 3) + ' ' + fmtDate(iso);
+  /** "Tue 29 Dec – Sat 30 Jan", o una sola data. */
+  const fmtSpan = days => (days.length ? fmtDay(days[0]) + (days.length > 1 ? ' – ' + fmtDay(days[days.length - 1]) : '') : '');
+  /** Il programma importato ha esercizi nelle stesse date di uno già nel calendario. Si dicono le date in comune e, per ogni
+      scelta, che cosa succede al programma attuale. Di default il nuovo copre solo il suo periodo e poi l'altro riprende
+      (24 dic: prima il programma attuale spariva per sempre, da oggi). Le registrazioni non si toccano mai. */
   function overlapSheet(plan, over, today, commit) {
-    const q = t => `“${t}”`, one = over.length === 1;
-    const span = p => `${fmtDate(C.planShownStart(p) > C.firstSessionDate(p) ? C.planShownStart(p) : C.firstSessionDate(p))} – ${fmtDate(C.lastSession(p) || C.planEnd(p))}`;
+    const q = t => `“${t}”`, one = over.length === 1, names = list => list.map(p => q(p.title)).join(' and ');
+    const shared = [...new Set(over.flatMap(p => C.sharedDays(p, plan, today)))].sort();
     // Un giorno di oggi già iniziato (qualcosa registrato) resta al programma vecchio
     const sids = new Set(over.flatMap(p => p.weeks.flatMap(w => w.flatMap(d => d.sessions.map(x => x.id)))));
     const startedToday = S.logs.some(l => l.date === today && sids.has(l.sid));
     const from = startedToday ? C.addDays(today, 1) : today;
+    const days = C.sessionDays(plan, from), first = days[0], last = days[days.length - 1];
+    // Chi ha ancora giornate dopo la fine del nuovo programma riprende; gli altri finiscono qui
+    const next = p => C.sessionDays(p, C.addDays(last, 1)), back = days.length ? over.filter(p => next(p).length) : [];
     const lastEnd = over.map(p => C.lastSession(p) || C.planEnd(p)).sort().pop(), after = C.addDays(lastEnd, 1);
+    const use = forGood => {
+      if (plan.startDate < from) plan.shownFrom = from;
+      for (const p of over) if (!forGood && back.includes(p)) C.pausePlan(p, plan, from); else p.shownUntil = C.addDays(first, -1);
+      ov.remove(); commit(back.length && !forGood ? 'pause' : 'replace');
+    };
+    const lost = back.reduce((n, p) => n + next(p).length, 0);
     const ov = openSheet('Programmes overlap', [
-      h('p', {}, `You are importing ${q(plan.title)}. ${one ? 'The current programme' : 'The current programmes'} ${over.map(p => `${q(p.title)} (${span(p)})`).join(' and ')} ${one ? 'is' : 'are'} already in the calendar on some of the same days. Which one do you want to follow?`),
-      btn(`Use the new one from ${fmtDate(from)}`, () => {
-        for (const p of over) p.shownUntil = C.addDays(from, -1);
-        if (plan.startDate < from) plan.shownFrom = from;
-        ov.remove(); commit('replace');
-      }, 'pri block'),
-      h('p', { class: 'sub' }, `The current ${one ? 'one stops' : 'ones stop'} on ${fmtDate(C.addDays(from, -1))}${startedToday ? ' (today stays as you logged it)' : ''}; from ${fmtDate(from)} the calendar shows the new one.`),
+      h('p', {}, `${q(plan.title)} and ${names(over)} both have training on ${shared.slice(0, 3).map(fmtDay).join(', ')}${shared.length > 3 ? ` and ${shared.length - 3} more days` : ''}. Which one do you want to follow?`),
+      days.length ? [btn(back.length ? `Use the new one ${first === last ? 'on ' + fmtDate(first) : `from ${fmtDate(first)} to ${fmtDate(last)}`}` : `Use the new one from ${fmtDate(first)}`, () => use(false), 'pri block'),
+        h('p', { class: 'sub' }, (back.length ? `Then ${back.map(p => `${q(p.title)} resumes on ${fmtDay(next(p)[0])}`).join(' and ')}. Its days in between are hidden.` : `${names(over)} ${one ? 'ends' : 'end'} there: ${one ? 'it has' : 'they have'} no training after the new one.`) + (startedToday ? ' Today stays as you logged it.' : ''))] : null,
       btn(`Keep the current one, start the new one on ${fmtDate(after)}`, () => {
         // la prima giornata del nuovo cade il giorno dopo la fine dell'ultimo programma sovrapposto; se ne tocca un altro, si sposta ancora
         let d = after;
@@ -995,6 +1010,8 @@
         ov.remove(); commit('after');
       }, 'block'),
       h('p', { class: 'sub' }, `The current ${one ? 'one stays' : 'ones stay'} as ${one ? 'it is' : 'they are'}; the new one begins the day after ${one ? 'its' : 'their'} last session.`),
+      back.length ? [btn('Replace the current one for good', () => use(true), 'block'),
+        h('p', { class: 'sub' }, `${names(back)} will not resume: ${lost} training day${lost === 1 ? '' : 's'} after ${fmtDate(last)} will be hidden too.`)] : null,
       h('p', { class: 'sub' }, 'Whatever you choose, what you already logged is never changed or deleted.'),
       btn('Don\'t import', () => ov.remove(), 'block')]);
   }
@@ -1457,14 +1474,16 @@
     const t = C.todayISO(), now = [], next = [], past = [];
     // finito = l'ultima giornata con allenamento è prima di oggi (o non ne resta nessuna visibile)
     const end = p => C.lastSession(p) || '';
-    for (const p of S.plans) (end(p) < t ? past : C.planShownStart(p) > t ? next : now).push(p);
+    for (const p of S.plans) (end(p) < t ? past : C.sessionDays(p)[0] > t ? next : now).push(p); // futuro = prima giornata dopo oggi, non il lunedì della sua settimana
     const by = (a, b) => C.planShownStart(a).localeCompare(C.planShownStart(b));
     return { now: now.sort(by), next: next.sort(by), past: past.sort((a, b) => end(b).localeCompare(end(a))) };
   }
   function viewPrograms() {
+    // tagliato solo se nasconde davvero giornate con esercizi (le pause sono indicate a parte)
+    const cut = p => C.sessionDays({ ...p, pauses: null }).length < C.sessionDays({ ...p, pauses: null, shownFrom: null, shownUntil: null }).length;
     const g = planGroups(), yr = C.todayISO().slice(0, 4), fmtY = iso => fmtDate(iso) + (iso.slice(0, 4) === yr ? '' : ' ' + iso.slice(0, 4));
     const row = (p, tag, cls) => h('div', { class: 'blk', style: 'cursor:pointer', onclick: () => planSheet(p) }, h('div', { class: 'grow' }, h('div', { class: 'n' }, p.title),
-      h('div', { class: 'p' }, `${fmtY(C.firstSessionDate(p) > C.planShownStart(p) ? C.firstSessionDate(p) : C.planShownStart(p))} – ${fmtY(C.lastSession(p) || C.planEnd(p))} · ${p.weeks.length} weeks` + (p.shownFrom > p.startDate || p.shownUntil ? ' · partly shown' : ''))),
+      h('div', { class: 'p' }, `${fmtY(C.firstSessionDate(p) > C.planShownStart(p) ? C.firstSessionDate(p) : C.planShownStart(p))} – ${fmtY(C.lastSession(p) || C.planEnd(p))} · ${p.weeks.length} weeks` + (cut(p) ? ' · partly shown' : '') + (p.pauses || []).filter(x => x.to >= C.todayISO()).map(x => ` · paused ${fmtDate(x.from)} – ${fmtDate(x.to)}`).join(''))),
       h('span', { class: 'tag ' + cls }, tag));
     // l'anno solo quando non è quello corrente: programmi passati e futuri non si confondono
     const sec = (title, list, tag, cls) => list.length ? [h('h2', {}, title), h('div', { class: 'card' }, list.map(p => row(p, tag, cls)))] : null;

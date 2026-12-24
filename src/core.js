@@ -371,10 +371,11 @@ review|other|Attempt review|10|`.split('\n').map(line => {
   /* ---- Piano ---- */
   /** Posizione di una data nel piano: { w, d } oppure null se fuori dal piano. */
   /* Finestra visibile di un programma: `shownFrom` nasconde i giorni prima (import a metà: il passato del nuovo programma
-     non compare), `shownUntil` quelli dopo (sostituito da un programma nuovo: restano passato e giorni fatti). */
+     non compare), `shownUntil` quelli dopo (sostituito da un programma nuovo: restano passato e giorni fatti),
+     `pauses` [{ from, to, by }] un periodo in mezzo, coperto dal programma `by`: dopo, il programma riprende (24 dic). */
   const planEnd = plan => plan.shownUntil || addDays(plan.startDate, plan.weeks.length * 7 - 1);
   const planShownStart = plan => (plan.shownFrom && plan.shownFrom > plan.startDate ? plan.shownFrom : plan.startDate);
-  const inWindow = (plan, iso) => iso >= planShownStart(plan) && iso <= planEnd(plan);
+  const inWindow = (plan, iso) => iso >= planShownStart(plan) && iso <= planEnd(plan) && !(plan.pauses || []).some(x => iso >= x.from && iso <= x.to);
   /** Ultimo giorno con allenamento nella parte visibile (un programma di una sola giornata finisce quel giorno, non a fine settimana). */
   function lastSession(plan) {
     for (let i = plan.weeks.length * 7 - 1; i >= 0; i--) {
@@ -383,11 +384,35 @@ review|other|Attempt review|10|`.split('\n').map(line => {
     }
     return null;
   }
-  /** Programmi già presenti che si sovrappongono al nuovo da `today` in poi (il passato non conta: non si sovrascrive). */
-  function overlapping(plans, plan, today) {
-    const a = planShownStart(plan) > today ? planShownStart(plan) : today, b = lastSession(plan) || planEnd(plan);
-    if (a > b) return [];
-    return plans.filter(p => { const pa = planShownStart(p) > today ? planShownStart(p) : today, pb = lastSession(p); return pb && pa <= pb && pa <= b && a <= pb; });
+  /** Date visibili con almeno un esercizio, in ordine, da `from` in poi (tutte se manca). */
+  function sessionDays(plan, from) {
+    const out = [];
+    plan.weeks.forEach((wk, w) => wk.forEach((d, di) => {
+      const iso = addDays(plan.startDate, w * 7 + di);
+      if ((!from || iso >= from) && d.sessions.some(s => s.blocks.length) && inWindow(plan, iso)) out.push(iso);
+    }));
+    return out;
+  }
+  /** Date da `today` in poi in cui entrambi i programmi hanno esercizi. */
+  function sharedDays(a, b, today) { const days = new Set(sessionDays(b, today)); return sessionDays(a, today).filter(d => days.has(d)); }
+  /** Programmi già presenti che si sovrappongono al nuovo: solo se hanno esercizi nella stessa data, da `today` in poi.
+      Una settimana in comune non basta (bug del 24 dic: contava il lunedì della prima settimana, anche se vuoto). */
+  const overlapping = (plans, plan, today) => plans.filter(p => sharedDays(p, plan, today).length > 0);
+  /** Mette in pausa `old` per il periodo di `plan` (dalla sua prima all'ultima giornata, da `from` in poi); dopo, `old` riprende. */
+  function pausePlan(old, plan, from) {
+    const days = sessionDays(plan, from);
+    if (days.length) old.pauses = [...(old.pauses || []), { from: days[0], to: days[days.length - 1], by: plan.id }];
+  }
+  const setPauses = (p, list) => { if (list.length) p.pauses = list; else delete p.pauses; };
+  /** `plan` ha cambiato date: le pause che aveva creato lo seguono. */
+  function movePauses(state, plan, today) {
+    for (const p of state.plans) if ((p.pauses || []).some(x => x.by === plan.id)) { setPauses(p, p.pauses.filter(x => x.by !== plan.id)); pausePlan(p, plan, today); }
+  }
+  /** `plan` viene eliminato: i programmi in pausa riprendono. I giorni già passati, o registrati con `plan`, restano nascosti. */
+  function endPauses(state, plan, today) {
+    const own = sessionDates({ plans: [plan] }, true), logged = (state.logs || []).filter(l => own.has(l.sid) && own.get(l.sid).date === l.date).map(l => l.date);
+    const last = [addDays(today, -1), ...logged].sort().pop();
+    for (const p of state.plans) if (p.pauses) setPauses(p, p.pauses.map(x => (x.by === plan.id && x.to > last ? { ...x, to: last } : x)).filter(x => x.to >= x.from));
   }
   function locate(plan, iso) {
     if (!inWindow(plan, iso)) return null;
@@ -1034,7 +1059,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
   }
 
   return {
-    CLIMBING, LEGACY_SECTION, slotOf, blockSection, timeBySection, weeklyGroups, describe, gripParts, blockMinutes, sessionMinutesLogged, leftoverNote, splitCues, fmtRest, PAIRS, refKeys, LEGACY_NAMES, normSide, firstOffset, firstSessionDate, planEnd, planShownStart, inWindow, overlapping, lastSession, startForFirst, recordsOf, lastRecord, nextLoad, TEST_TEMPLATES, testLabel, SECTIONS, LIBRARY, STD, stdVariant, matchStd, exName, GRIPS, gripKey, gripText,
+    CLIMBING, LEGACY_SECTION, slotOf, blockSection, timeBySection, weeklyGroups, describe, gripParts, blockMinutes, sessionMinutesLogged, leftoverNote, splitCues, fmtRest, PAIRS, refKeys, LEGACY_NAMES, normSide, firstOffset, firstSessionDate, planEnd, planShownStart, inWindow, sessionDays, sharedDays, overlapping, pausePlan, movePauses, endPauses, lastSession, startForFirst, recordsOf, lastRecord, nextLoad, TEST_TEMPLATES, testLabel, SECTIONS, LIBRARY, STD, stdVariant, matchStd, exName, GRIPS, gripKey, gripText,
     DAY_TYPES, PERIODS, SLOTS, fmtLoads, GRADES, ROUTE_GRADES, gradeList, GRADE_SCALES, gradeIdx, fmtGrade, DEFAULT_SURFACES, inferSurface, validISO, uid, toISO, fromISO, todayISO, addDays, diffDays, mondayOf,
     inferLoad, loadKey, loadKg, planKg, pctFor, latestMaxes, fmtKg, cycle, cueAt, intervalMinutes, buildSteps, normInterval, isSided, switchOf, toSeries, sidesToSeries, SWITCH_DEFAULT, sessionDates, deletePlan, relinkLogs, mergeLogs, exKey, pullupsMerge,
     importYaml, exportYaml, parseDuration, parseWeeks, fmtWeeks, testExercise, YAML_REFS, locate, dateOf, sessionMinutes, cloneSession, validState,

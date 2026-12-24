@@ -872,3 +872,39 @@ test('Campus-3 Moves Max: esercizio standard distinto da Campus board, 4 serie d
   assert.deepEqual([v.interval.rounds, v.interval.reps, v.interval.restSeconds, v.interval.selfPaced], [4, 3, 180, true]);
   assert.equal(C.intervalMinutes(v.interval), v.minutes); // i minuti della libreria coincidono con quelli del timer
 });
+
+/* Import sovrapposto (24 dic). Date del caso reale: Karma - Fase 2 da mar 29 dic (lunedì 28 vuoto), Finger recovery 24-28 dic. */
+const planOn = (id, startDate, weeks, dates) => {
+  const p = { id, title: id, startDate, weeks: Array.from({ length: weeks }, () => Array.from({ length: 7 }, () => ({ sessions: [] }))) };
+  for (const iso of dates) { const n = C.diffDays(iso, startDate); p.weeks[Math.floor(n / 7)][n % 7].sessions.push({ id: id + iso, blocks: [{ id: id + iso + 'b', minutes: 10 }] }); }
+  return p;
+};
+const FASE2 = () => planOn('fase2', '2026-12-28', 5, ['2026-12-29', '2026-12-31', '2027-01-02', '2027-01-05', '2027-01-07', '2027-01-30']);
+const RECOVERY = () => planOn('recovery', '2026-12-21', 2, ['2026-12-24', '2026-12-26', '2026-12-28']);
+
+test('import: sovrapposti solo se hanno esercizi nella stessa data, non per la settimana in comune (24 dic)', () => {
+  const today = '2026-12-24';
+  assert.deepEqual(C.overlapping([FASE2()], RECOVERY(), today), [], 'Fase 2 già importata, poi Finger recovery');
+  assert.deepEqual(C.overlapping([RECOVERY()], FASE2(), today), [], 'ordine inverso');
+  const clash = planOn('recovery', '2026-12-21', 2, ['2026-12-24', '2026-12-29']);
+  assert.deepEqual(C.overlapping([FASE2()], clash, today).map(p => p.id), ['fase2'], 'mar 29 in entrambi: sovrapposti');
+  assert.deepEqual(C.sharedDays(FASE2(), clash, today), ['2026-12-29']);
+  assert.deepEqual(C.overlapping([FASE2()], clash, '2026-12-30'), [], 'la data in comune è già passata: non conta');
+});
+
+test('import: il nuovo sostituisce solo il suo periodo, poi il vecchio riprende (24 dic)', () => {
+  const today = '2026-12-24', old = FASE2(), nw = planOn('recovery', '2026-12-28', 1, ['2026-12-29', '2027-01-02']), state = { plans: [old, nw], extras: [], logs: [] };
+  C.pausePlan(old, nw, today);
+  assert.deepEqual(C.sessionDays(old), ['2027-01-05', '2027-01-07', '2027-01-30'], 'nascosto dal 29 dic al 2 gen (anche il 31, riposo nel nuovo), poi riprende');
+  assert.deepEqual(C.overlapping([old], nw, today), [], 'dopo la scelta nessun doppione');
+  assert.equal(C.scheduled(old, []).length, 3, 'i giorni in pausa non contano come previsti');
+  // il nuovo si sposta: la pausa lo segue
+  nw.startDate = '2027-01-04'; C.movePauses(state, nw, today);
+  assert.deepEqual(C.sessionDays(old), ['2026-12-29', '2026-12-31', '2027-01-02', '2027-01-30']);
+  // il nuovo si elimina prima di cominciare: il vecchio torna intero
+  C.endPauses(state, nw, today); assert.equal(C.sessionDays(old).length, 6); assert.ok(!old.pauses);
+  // eliminato a metà, con il 29 registrato: resta nascosto fino al 29 (niente doppioni né giorni passati "saltati"), poi riprende
+  nw.startDate = '2026-12-28'; C.pausePlan(old, nw, today); state.logs = [{ sid: 'recovery2026-12-29', date: '2026-12-29' }];
+  C.endPauses(state, nw, '2026-12-29');
+  assert.deepEqual(C.sessionDays(old), ['2026-12-31', '2027-01-02', '2027-01-05', '2027-01-07', '2027-01-30']);
+});
