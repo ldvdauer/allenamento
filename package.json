@@ -1,1 +1,20 @@
-{"name":"allenamento","private":true,"version":"1.0.0","scripts":{"test":"node --test test/core.test.js","build":"node build.mjs","test:ui":"node test/ui-audit.mjs","test:import":"node test/e2e-import.mjs","test:gestures":"node test/e2e-gestures.mjs","test:scroll":"node test/e2e-timer-scroll.mjs"}}
+{
+  "name": "allenamento",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test test/core.test.js",
+    "lint": "eslint --no-eslintrc --env browser,es2022 --parser-options=ecmaVersion:2022 --global C,Core,jsyaml,Charts,VERSION --rule no-undef:error src/app.js",
+    "build": "node build.mjs",
+    "check": "npm run lint && npm test && node build.mjs --dist",
+    "test:browser": "node test/browser.mjs",
+    "test:ui": "node test/ui-audit.mjs",
+    "test:import": "node test/e2e-import.mjs",
+    "test:gestures": "node test/e2e-gestures.mjs",
+    "test:scroll": "node test/e2e-timer-scroll.mjs"
+  },
+  "devDependencies": {
+    "eslint": "8.57.1",
+    "puppeteer-core": "26.3.0"
+  }
+}
