@@ -2,7 +2,7 @@
 // una prova saltata non è una prova superata.
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-const res = ['e2e', 'e2e-real', 'e2e-import', 'e2e-gestures', 'ui-audit'].map(name => {
+const res = ['e2e', 'e2e-real', 'e2e-import', 'e2e-timer-scroll', 'e2e-gestures', 'ui-audit'].map(name => {
   const r = spawnSync(process.execPath, [fileURLToPath(new URL(name + '.mjs', import.meta.url))], { encoding: 'utf8', timeout: 600000 });
   const out = (r.stdout || '') + (r.stderr || ''), n = (out.match(/^ok /gm) || []).length;
   const esito = r.status !== 0 ? 'FALLITA' : /saltat[oa]/.test(out) && !n ? 'SALTATA' : 'superata';

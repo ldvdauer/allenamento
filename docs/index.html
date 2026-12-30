@@ -467,6 +467,16 @@ html[data-vt=fade]::view-transition-new(view){animation:vt-fade-in .22s ease bot
 /* Campus Board (22 dic): tre listelli che salgono, corallo */
 .chip.c-surf .campus-i{width:18px;height:18px;color:#ff7a59;fill:none;stroke:currentColor;stroke-width:2.4;opacity:1}
 .chips.big .chip.c-surf .campus-i{width:22px;height:22px}
+
+/* Barra di stato (iOS, black-translucent): una fascia fissa del colore di fondo copre l'area della barra di stato,
+   così scorrendo un elenco lungo il contenuto non passa sotto l'ora e la batteria. Sotto fogli e timer. */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--st);background:var(--bg);z-index:6;pointer-events:none}
+/* Timer aperto: documento bloccato (vedi lockPage), il timer non lascia passare lo scorrimento alla pagina sotto */
+html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
+html.locked body{position:fixed;left:0;right:0;width:100%}
+/* #player.tbl ereditava margin-top:10px dalla classe generica .tbl delle tabelle: il timer scendeva di 10 px e lasciava vedere l'elenco */
+#player{overflow:hidden;overscroll-behavior:contain}#player.tbl{margin:0}
+#player #p-table{overscroll-behavior:contain;touch-action:pan-y}
 </style>
 </head>
 <body>
@@ -3234,7 +3244,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
         cloudOn() ? [btn('Restore from GitHub', cloudRestore, 'sm'), btn('Disconnect', async () => { if (await confirmDlg('Disconnect GitHub? The token is deleted from this device; backups already uploaded stay in the repository.', 'Disconnect')) { S.settings.gh = null; clearTimeout(cloudTimer); save(); render(); } }, 'sm danger')] : null));
   }
   /* ---------- Taccuino: note al volo durante la prova dell'app, con il contesto per poterle riprodurre ---------- */
-  const VERSION = '20261224.1103';
+  const VERSION = '20261230.1605';
   function noteSheet() {
     const text = h('textarea', { class: 'inp', placeholder: 'What is wrong, or what would you like to be different?' });
     const where = P ? 'timer: ' + P.steps[P.idx].name : (location.hash.slice(1) || 'home');
@@ -3619,6 +3629,20 @@ review|other|Attempt review|10|`.split('\n').map(line => {
   const mmss = s => { s = Math.max(0, Math.round(s)); return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : String(s); };
   const isAuto = st => st.kind === 'rest' || (st.kind === 'work' && !st.selfPaced);
 
+  /* Con il timer aperto la pagina sotto non deve scorrere: su iOS, arrivati in fondo alla tabella delle serie,
+     lo scorrimento passava alla pagina e il timer (fisso) si spostava mostrando l'elenco degli esercizi.
+     Blocchiamo il documento e ripristiniamo la posizione alla chiusura. */
+  let lockedY = null;
+  function lockPage(on) {
+    const de = document.documentElement, bd = document.body;
+    if (on && lockedY == null) {
+      lockedY = window.scrollY;
+      de.classList.add('locked'); bd.style.top = `-${lockedY}px`;
+    } else if (!on && lockedY != null) {
+      de.classList.remove('locked'); bd.style.top = '';
+      window.scrollTo(0, lockedY); lockedY = null;
+    }
+  }
   function startBlock(r, b) {
     const steps = C.buildSteps([b], S.exercises, S.settings.prep);
     if (!steps.length) return toast('Exercise not available.');
@@ -3626,7 +3650,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
     P = { r, b, steps, idx: null, ms: 0, paused: false, completed: 0, works: steps.filter(x => x.kind === 'work').length };
     P.rows = buildRows(b, steps);
     $('player').classList.toggle('tbl', !!P.rows);
-    $('player').hidden = false;
+    $('player').hidden = false; lockPage(true);
     P.timer = setInterval(tick, 200);
     enter(0);
   }
@@ -3894,7 +3918,7 @@ review|other|Attempt review|10|`.split('\n').map(line => {
   function endBlock() {
     track();
     const { r, b, ms, completed, works, rows, surface } = P;
-    clearInterval(P.timer); P = null; $('player').hidden = true;
+    clearInterval(P.timer); P = null; $('player').hidden = true; lockPage(false);
     try { if (wl) wl.release(); } catch (e) { /* già rilasciato */ } wl = null;
     audioRelease();
     if (rows) return recordSheet(r, b, ms, null, null, { rows, surface });

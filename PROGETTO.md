@@ -4,9 +4,9 @@ Chi riprende il progetto, persona o agente, parte da qui. Regole di lavoro: `AGE
 
 ## Stato
 
-- **Ora:** app in uso quotidiano da Leo, versione in `docs/version.json`. Ultima consegna: import dei programmi, sovrapposizione per data reale (PR #40, 24 dicembre 2026)
+- **Ora:** app in uso quotidiano da Leo, versione in `docs/version.json`. Ultima consegna: barra di stato coperta e pagina ferma sotto il timer (PR #41, 30 dicembre 2026)
 - **Fase:** funzioni congelate. Si lavora su aspetto, comodità d'uso e difetti; una funzione nuova solo se la chiede Leo
-- **Prossimo passo:** `tasks/001-test-senza-dati-privati.md`, da approvare
+- **Prossimo passo:** `tasks/001-test-senza-dati-privati.md`, approvato il 30 dicembre 2026, assegnato a Test
 - **App:** https://ldvdauer.github.io/allenamento/
 
 ## Concept
@@ -66,8 +66,8 @@ Circuiti e superset, modelli di sessione, critical force e Tindeq, elenco delle 
 
 - `test/e2e.mjs`, la prova più ampia, non gira dal 22 dicembre 2026: manca `private/Karma-8A+.yaml`. Le attese sul foglio di sovrapposizione sono state aggiornate senza poterle eseguire.
 - Le altre prove con dati reali si saltano in un clone pulito, perché i backup non sono nel repository (`tasks/001-test-senza-dati-privati.md`).
-- Non verificati su iPhone: switch nativi, sfocatura della barra, swipe dal bordo, audio con app di musica diverse da Spotify.
+- Non verificati su iPhone: correzioni della PR #41 (fascia della barra di stato, scorrimento della tabella nel timer), switch nativi, sfocatura della barra, swipe dal bordo, audio con app di musica diverse da Spotify.
 
 ## Storia
 
-Le decisioni nascono dall'uso: le PR spiegano ogni cambiamento con richiesta, modifiche e test. Dalla #1 alla #40 il lavoro è stato fatto in una sola chat; dalla #41 seguono `AGENTS.md` e `tasks/`.
+Le decisioni nascono dall'uso: le PR spiegano ogni cambiamento con richiesta, modifiche e test. Fino alla #41 il lavoro è stato fatto direttamente in chat; dalla #42 segue `AGENTS.md` e `tasks/`.

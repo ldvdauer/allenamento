@@ -1775,6 +1775,20 @@
   const mmss = s => { s = Math.max(0, Math.round(s)); return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : String(s); };
   const isAuto = st => st.kind === 'rest' || (st.kind === 'work' && !st.selfPaced);
 
+  /* Con il timer aperto la pagina sotto non deve scorrere: su iOS, arrivati in fondo alla tabella delle serie,
+     lo scorrimento passava alla pagina e il timer (fisso) si spostava mostrando l'elenco degli esercizi.
+     Blocchiamo il documento e ripristiniamo la posizione alla chiusura. */
+  let lockedY = null;
+  function lockPage(on) {
+    const de = document.documentElement, bd = document.body;
+    if (on && lockedY == null) {
+      lockedY = window.scrollY;
+      de.classList.add('locked'); bd.style.top = `-${lockedY}px`;
+    } else if (!on && lockedY != null) {
+      de.classList.remove('locked'); bd.style.top = '';
+      window.scrollTo(0, lockedY); lockedY = null;
+    }
+  }
   function startBlock(r, b) {
     const steps = C.buildSteps([b], S.exercises, S.settings.prep);
     if (!steps.length) return toast('Exercise not available.');
@@ -1782,7 +1796,7 @@
     P = { r, b, steps, idx: null, ms: 0, paused: false, completed: 0, works: steps.filter(x => x.kind === 'work').length };
     P.rows = buildRows(b, steps);
     $('player').classList.toggle('tbl', !!P.rows);
-    $('player').hidden = false;
+    $('player').hidden = false; lockPage(true);
     P.timer = setInterval(tick, 200);
     enter(0);
   }
@@ -2050,7 +2064,7 @@
   function endBlock() {
     track();
     const { r, b, ms, completed, works, rows, surface } = P;
-    clearInterval(P.timer); P = null; $('player').hidden = true;
+    clearInterval(P.timer); P = null; $('player').hidden = true; lockPage(false);
     try { if (wl) wl.release(); } catch (e) { /* già rilasciato */ } wl = null;
     audioRelease();
     if (rows) return recordSheet(r, b, ms, null, null, { rows, surface });

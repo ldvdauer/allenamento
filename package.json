@@ -10,7 +10,8 @@
     "test:browser": "node test/browser.mjs",
     "test:ui": "node test/ui-audit.mjs",
     "test:import": "node test/e2e-import.mjs",
-    "test:gestures": "node test/e2e-gestures.mjs"
+    "test:gestures": "node test/e2e-gestures.mjs",
+    "test:scroll": "node test/e2e-timer-scroll.mjs"
   },
   "devDependencies": {
     "eslint": "8.57.1",

@@ -22,7 +22,7 @@ Working on the code, as a person or an agent: start from [PROGETTO.md](PROGETTO.
 | `build.mjs` | Produces `dist/index.html` (single file for previews) and `docs/` (installable version published by GitHub Pages). |
 | `test/core.test.js` | Unit tests of `core.js`, on `fixture.yaml` (sample programme). |
 | `test/browser.mjs` | Runs all the browser tests below in headless Chrome and reports which ones were skipped. |
-| `test/e2e.mjs`, `e2e-real.mjs`, `e2e-import.mjs`, `e2e-gestures.mjs`, `ui-audit.mjs` | Whole app; deleting a programme with real data; overlapping imports; touch gestures; sizes, text and overflow on every screen. All but `e2e-import` need files in `private/` (not versioned) and are skipped without them. |
+| `test/e2e.mjs`, `e2e-real.mjs`, `e2e-import.mjs`, `e2e-timer-scroll.mjs`, `e2e-gestures.mjs`, `ui-audit.mjs` | Whole app; deleting a programme with real data; overlapping imports; page locked under the timer; touch gestures; sizes, text and overflow on every screen. All but `e2e-import` and `e2e-timer-scroll` need files in `private/` (not versioned) and are skipped without them. |
 
 ## Data model (in short)
 - **Library**: 56 standard exercises with only a name and a category (`LIBRARY` and `SECTIONS` in `core.js`), plus the ones the user creates. Categories are training qualities (Fingers, Strength, Power endurance, Endurance, Technique, Conditioning, Mobility, Other); there is no warm-up category. Their colours (`--c-*` in `style.css`) were chosen by hand: some pairs are close (see the comment there), so the category name is also in the library and in the accessible label.

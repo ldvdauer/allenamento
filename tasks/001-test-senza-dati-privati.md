@@ -1,14 +1,14 @@
 # TASK-001: prove che girano senza dati privati
 
-Stato: **da approvare**. Assegnato a Test. Nessuna modifica all'app.
+Stato: **approvato da Leo il 30 dicembre 2026**. Assegnato a Test. Nessuna modifica all'app.
 
 ## Perché
 
-Quattro prove nel browser su cinque dipendono da file personali in `private/`, che non possono stare in un repository pubblico. Un agente che parte da un clone pulito le salta e non può collaudare. La più ampia, `test/e2e.mjs`, non gira più nemmeno qui: il file del programma che usava è andato perso.
+Quattro prove nel browser su sei dipendono da file personali in `private/`, che non possono stare in un repository pubblico. Un agente che parte da un clone pulito le salta e non può collaudare. La più ampia, `test/e2e.mjs`, non gira più nemmeno qui: il file del programma che usava è andato perso.
 
 ## Criteri
 
-1. In un clone pulito, dopo `npm ci` e `npm run build`, `npm run test:browser` esegue tutte e cinque le prove: nessuna saltata.
+1. In un clone pulito, dopo `npm ci` e `npm run build`, `npm run test:browser` esegue tutte e sei le prove: nessuna saltata.
 2. I dati di prova sono inventati e stanno in `test/`. Nessun valore viene dai backup di Leo.
 3. I dati inventati coprono i casi che le prove già controllano: programma in corso con giornate registrate, L/R, serie raggruppate, carichi in % di un massimale, chip di presa e superficie, gradi in blocco e in via, uno stato di una versione vecchia da migrare.
 4. Le prove restano severe: rompendo l'app apposta in almeno tre punti (chip, tabella del timer, eliminazione di un programma), quelle giuste falliscono.
