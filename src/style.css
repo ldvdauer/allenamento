@@ -403,8 +403,15 @@ html[data-vt=fade]::view-transition-new(view){animation:vt-fade-in .22s ease bot
 #p-table .stp-b{flex:none}
 #p-table .stp-v,#p-table .stp-in{flex:1 1 0;min-width:0;width:auto}
 #p-table .tb-h .c-reps,#p-table .tb-h .c-reps+.c-kg{flex:0 1 132px;width:auto;min-width:0}
-/* iPhone stretti (SE di 1a gen., 320 pt): meno spazio intorno al numero della serie, così il valore resta leggibile */
-@media (max-width:360px){
+/* Mezzi chili (1 gen, task 002): "13.5" si leggeva "13.". I kg arrivano a "102.5", le reps a due cifre: quando manca spazio
+   cede prima lo stepper delle reps, fino a due cifre intere (108 = 2 pulsanti da 44 + 20), e solo dopo quello dei kg. */
+#p-table .stp{flex-shrink:1000;min-width:108px}
+#p-table .stp.stp-kg{flex:0 1 140px;min-width:0}
+#p-table .tb-h .c-reps{flex-shrink:1000;min-width:108px}#p-table .tb-h .c-reps+.c-kg{flex:0 1 140px}
+/* Sotto i 390 pt la tabella si allarga verso i bordi dello schermo: lo spazio va al numero */
+@media (max-width:389px){#player.tbl #p-table{margin-left:-12px;margin-right:-12px;padding-left:4px;padding-right:4px}}
+/* iPhone stretti (sotto i 375 pt): meno spazio intorno al numero della serie, così il valore resta leggibile */
+@media (max-width:374px){
   #p-table .tb-r{gap:4px;padding:6px 4px}#p-table .tb-c{gap:4px}
   #p-table .tb-n{width:28px;height:28px;font-size:14px}#p-table .tb-side{width:12px}
   #p-table .stp-v,#p-table .stp-in{font-size:16px}
@@ -452,7 +459,10 @@ html[data-vt=fade]::view-transition-new(view){animation:vt-fade-in .22s ease bot
 #p-table .tb-r.in-set.done .tb-side{background:var(--ac);border-color:var(--ac);color:#0e1012}
 #p-table .tb-r.in-set.cur .tb-side{border-color:var(--ac);color:var(--ac)}
 #p-table .tb-r.in-set.skip .tb-side{opacity:.5}
-@media (max-width:360px){#p-table .set-n{width:32px}#p-table .set-n .tb-n{width:26px;height:26px;font-size:13px}#p-table .tb-r.in-set{padding:6px 2px 6px 4px;gap:3px}#p-table .tb-r.in-set .tb-c{gap:3px}#p-table .tb-r.in-set .tb-side{width:20px;height:20px;font-size:12px}}
+#p-table .tb-r.in-set{padding-right:4px} /* 4 px in più al numero (task 002) */
+@media (max-width:374px){#p-table .set-n{width:32px}#p-table .set-n .tb-n{width:26px;height:26px;font-size:13px}#p-table .tb-r.in-set{padding:6px 2px 6px 4px;gap:3px}#p-table .tb-r.in-set .tb-c{gap:3px}#p-table .tb-r.in-set .tb-side{width:20px;height:20px;font-size:12px}}
+/* 320 pt (SE di 1a gen., o zoom dello schermo): con L/R, reps e kg il numero scende a 15 px */
+@media (max-width:340px){#player.tbl #p-table{margin-left:-14px;margin-right:-14px}#p-table .set-n{width:28px}#p-table .stp-v,#p-table .stp-in{font-size:15px}}
 /* Campus Board (22 dic): tre listelli che salgono, corallo */
 .chip.c-surf .campus-i{width:18px;height:18px;color:#ff7a59;fill:none;stroke:currentColor;stroke-width:2.4;opacity:1}
 .chips.big .chip.c-surf .campus-i{width:22px;height:22px}

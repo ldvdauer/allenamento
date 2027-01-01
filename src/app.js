@@ -1926,7 +1926,7 @@
     return -1;
   }
   function stepper(value, fmt, onStep, input) {
-    return h('div', { class: 'stp' }, h('button', { type: 'button', class: 'stp-b', 'aria-label': 'Decrease', onclick: () => onStep(-1) }, '−'),
+    return h('div', { class: 'stp' + (input ? ' stp-kg' : '') }, h('button', { type: 'button', class: 'stp-b', 'aria-label': 'Decrease', onclick: () => onStep(-1) }, '−'),
       input || h('span', { class: 'stp-v' }, fmt(value)), h('button', { type: 'button', class: 'stp-b', 'aria-label': 'Increase', onclick: () => onStep(1) }, '+'));
   }
   /** Kg in grande nel timer: quelli della serie in corso (o i previsti). */
