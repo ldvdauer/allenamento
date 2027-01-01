@@ -23,6 +23,8 @@ Dev e Test possono girare come agenti avviati dalla chat o come thread separati 
 4. Test collauda e manda l'esito all'orchestratore. Solo i difetti gravi fermano la consegna; gli altri vanno in lista in `PROGETTO.md`.
 5. L'orchestratore apre la PR e mostra il risultato. **Leo approva**, poi si unisce e si pubblica. Mai push diretti su `main`.
 
+I task di sole prove li svolge Test e li ricontrolla l'orchestratore, in un clone pulito.
+
 Un ritocco piccolo (un colore, un testo) può stare in un task di poche righe e in un collaudo ridotto. Le domande a Leo sono sempre a scelta multipla.
 
 Se il lavoro passa a un altro agente o thread, chi lascia fa push di tutto e chi riceve riparte da `PROGETTO.md` e dal task, non dalla chat. Se qualcosa è ambiguo o contraddittorio, fermati e segnalalo.
@@ -31,9 +33,9 @@ Se il lavoro passa a un altro agente o thread, chi lascia fa push di tutto e chi
 
 - Esistono `PROGETTO.md`, `AGENTS.md` (`CLAUDE.md` è un rimando), i file in `tasks/`, gli agenti in `.claude/agents/`, `README.md` (architettura e dati) e `GUIDE.md` (guida per chi usa l'app e formato YAML). Un documento nuovo richiede l'approvazione di Leo.
 - Ogni informazione sta in un posto solo. Altrove si rimanda, non si copia.
-- Esito e misure si scrivono in fondo al task. Un task è chiuso solo se `PROGETTO.md` è aggiornato nello stesso branch; se cambia ciò che vede l'utente, anche `GUIDE.md`.
+- Esito e misure si scrivono in fondo al task. Un task è chiuso solo se `PROGETTO.md` è aggiornato nello stesso branch; se cambia ciò che vede l'utente, anche `GUIDE.md`. `PROGETTO.md` e `README.md` li aggiorna l'orchestratore prima della PR; `GUIDE.md` Dev.
 - `PROGETTO.md` resta sotto le 100 righe.
-- **Il repository è pubblico.** Niente dati personali di Leo: misure, massimali, registrazioni, salute, schermate con i suoi dati. I backup stanno solo in `private/`, che git ignora.
+- **Il repository è pubblico.** Niente dati personali di Leo: misure, massimali, registrazioni, salute, schermate con i suoi dati. I backup stanno solo in `private/`, che git ignora: se ne guarda la forma, non si copiano i valori. I dati di prova sono inventati (`test/fixtures/`).
 
 ## Codice
 

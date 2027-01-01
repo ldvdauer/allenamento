@@ -13,11 +13,15 @@ Sei l'agente **Test** dell'app Allenamento. Flusso e onestà stanno in `AGENTS.m
 
 1. Leggi il task e il diff rispetto a `main`. L'esito di chi ha sviluppato è da controllare, non una prova.
 2. `npm ci`, `npm run check`, poi `npm run test:browser`. Se qualcosa fallisce, rilancia solo quello.
-3. Conta le prove **saltate**: alcune richiedono i backup in `private/` e senza terminano senza errore. Saltata significa non verificata, e va scritto.
+3. Conta le prove **saltate**: saltata significa non verificata, e va scritto. Se in `private/` ci sono backup gira anche `backup-privato`.
 4. Per ogni criterio nuovo chiediti se un test fallirebbe ad app rotta. Se manca, scrivilo; se dubiti, rompi l'app in una copia fuori dal repository e guarda.
 5. Prova libera, dove i test non guardano: dati veri se ci sono, larghezze 320, 375 e 390, ordine inverso delle azioni, riavvio, annullamento. Guarda le schermate.
 6. Dati: apri la build nuova su un backup vecchio e confronta le registrazioni prima e dopo. Devono essere identiche.
 7. `docs/` corrisponde al codice: rifai la build con la versione di `docs/version.json` e controlla che `git status` resti pulito.
+
+**Difetto già segnalato e non ancora corretto:** la prova lo stampa come "DIFETTO NOTO" con il numero del task, tollera solo quel caso e non lo conta come superato. Quando l'app è corretta torna un controllo normale.
+
+**Build di prova:** `node build.mjs --dist`. `npm run build` riscrive `docs/`: usalo solo in un clone, o con la versione già pubblicata.
 
 Per un ritocco piccolo bastano `npm run check` e le prove della parte toccata.
 

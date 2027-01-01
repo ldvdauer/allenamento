@@ -1,6 +1,6 @@
 # TASK-002: mezzi chili interi nel timer
 
-Stato: **da approvare**. Assegnato a Dev, poi collaudo di Test.
+Stato: **approvato da Leo il 1 gennaio 2027**. Assegnato a Dev, poi collaudo di Test.
 
 ## Perché
 
@@ -12,6 +12,8 @@ Trovato da Test nel task 001. Su schermi larghi 375 px o meno, nella tabella del
 2. Nessuno scorrimento orizzontale; aree toccabili di almeno 44 pt; testo di almeno 12 px.
 3. A 390 px l'aspetto non cambia in modo visibile.
 4. In `test/ui-audit.mjs` il difetto noto torna un controllo normale (lo fa Test) e passa.
+
+5. `Karma - Fase 1.yaml` non è più nel repository e il test che lo usava gira sui dati inventati, con le stesse asserzioni (lo fa Test).
 
 ## Piano
 
