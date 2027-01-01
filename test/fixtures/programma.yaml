@@ -1,0 +1,153 @@
+# Programma inventato per le prove nel browser (e2e.mjs, e2e-real.mjs): non è il programma di nessuno.
+title: Programma di prova
+weeks: 4
+first_session: "2026-11-16"
+days:
+
+  - week: 1
+    day: mon
+    exercises:
+      - test: open-hand
+        sets: 4
+        work: 7s
+        rest: 3min
+      - test: half-crimp
+        sets: 4
+        work: 7s
+        rest: 3min
+      - name: Limit bouldering
+        minutes: 35
+        surface: moonboard
+      - name: Overhead press
+        sets: 3
+        reps: 8
+        rest: 2min
+        sides: L/R
+
+  - week: 1
+    day: tue
+    exercises:
+      - name: Overhead press
+        sets: 2
+        reps: 5
+        rest: 2min
+        sides: L/R
+      - name: Plank
+        sets: 3
+        work: 40s
+        rest: 1min
+
+  - week: 1
+    day: wed
+    exercises:
+      - name: Volume
+        minutes: 45
+        surface: gym
+      - name: Hollow body hold
+        sets: 3
+        work: 20s
+        rest: 1min
+
+  - week: 1
+    day: thu
+    exercises:
+      - test: sloper
+        sets: 4
+        work: 7s
+        rest: 3min
+      - test: pinch
+        sets: 3
+        work: 7s
+        rest: 1min30s
+        sides: L/R
+      - test: wrist
+        sets: 3
+        reps: 6
+        rest: 3min
+
+  - week: 2-4
+    day: mon
+    exercises:
+      - name: Max hang
+        sets: 4
+        work: 7s
+        rest: 3min
+        load: 77% open-hand
+        grip: Open hand
+        edge: 20
+      - name: Repeaters 7/3
+        sets: 3
+        rounds: 6
+        work: 7s
+        rest: 3s
+        set_rest: 3min
+        load: 60% half-crimp
+      - name: Overhead press
+        sets: 3
+        reps: 8
+        rest: 2min
+        sides: L/R
+
+  # Mercoledì 25 novembre è l'"oggi" di e2e.mjs: ogni tipo di esercizio c'è una volta
+  - week: 2-4
+    day: wed
+    exercises:
+      - name: Limit bouldering
+        minutes: 30
+      - name: Sloper hang
+        sets: 4
+        work: 7s
+        rest: 3min
+        load: 80% sloper
+        note: fermati prima di cedere
+      - name: Pinch block
+        sets: 3
+        work: 7s
+        rest: 75s
+        sides: L/R
+        load: 63% pinch
+      - name: Pull-ups
+        sets: 3
+        reps: 5
+        rest: 2min
+      - name: Wrist curl
+        sets: 3
+        reps: 6
+        rest: 2min
+        load: 85% wrist
+      - name: Ab wheel
+        sets: 3
+        reps: 6
+        rest: 90s
+
+  - week: 2-4
+    day: thu
+    exercises:
+      - name: Flash set
+        sets: 6
+        rounds: 3
+        work: done
+        rest: 2min
+        set_rest: 5min
+        surface: gym
+      - name: Side split
+        sets: 3
+        work: 30s
+        rest: 15s
+
+  - week: all
+    day: fri
+    exercises:
+      - name: Dips
+        sets: 3
+        reps: 6
+        rest: 2min
+      - name: Hip mobility
+        minutes: 10
+
+  - week: all
+    day: sat
+    exercises:
+      - name: Volume
+        minutes: 50
+        surface: gym
