@@ -1,12 +1,11 @@
-import fs from 'fs';
 // Smoke test end-to-end in Chrome headless (viewport iPhone).
-// Uso: node test/e2e.mjs  — richiede private/Karma-8A+.yaml (programma personale, non versionato).
-import { existsSync, writeFileSync } from 'node:fs';
+// Uso: node test/e2e.mjs  — usa il programma inventato fixtures/programma.yaml e gli stati di fixtures/stato.mjs.
+import { writeFileSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
 import { fileURLToPath } from 'node:url';
-const PLAN = fileURLToPath(new URL('../private/Karma-8A+.yaml', import.meta.url));
+import { statoV7 } from './fixtures/stato.mjs';
+const PLAN = fileURLToPath(new URL('./fixtures/programma.yaml', import.meta.url));
 const url = 'file://' + fileURLToPath(new URL('../dist/index.html', import.meta.url));
-if (!existsSync(PLAN)) { console.log('E2E saltato: manca ' + PLAN); process.exit(0); }
 const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 const pg = await b.newPage();
 await pg.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -48,7 +47,7 @@ await go('programmes');
 await (await pg.$('#view input[type=file]')).uploadFile(PLAN); await sleep(400);
 ok((await txt('.sheet')).includes('Import programme') && (await pg.$eval('.sheet input[type=date]', e => e.value)) === '2026-11-16', 'import: chiede da quando parte (default dal file)');
 await clickText('Import', '.sheet');
-ok((await txt('#toast')).includes('Imported Karma 8A+'), 'programma importato');
+ok((await txt('#toast')).includes('Imported Programma di prova'), 'programma importato');
 ok(await pg.evaluate(() => location.hash === '#calendar-2026-11-25' && __app.state.plans[0].shownFrom === '2026-11-25'), 'import con inizio nel passato: i giorni prima di oggi non compaiono, si apre il calendario su oggi');
 await go('calendar-2026-11-18');
 ok(!(await txt('#view')).includes('Done') && (await txt('#view')).includes('Rest day'), 'giorno passato del nuovo programma: non compare');
@@ -61,7 +60,7 @@ ok(await pg.evaluate(() => __app.state.plans[0].weeks.every(w => w.every(d => d.
 ok(await pg.evaluate(() => Object.values(__app.state.exercises).every(e => !('prescription' in e) && !('base' in e)) && new Set(__app.state.plans[0].weeks.flatMap(w => w.flatMap(d => d.sessions.flatMap(x => x.blocks.map(b => b.exId))))).size === Object.keys(__app.state.exercises).length), 'import: nessuna descrizione testuale negli esercizi; ogni blocco ha i suoi parametri (nessuna versione condivisa)');
 ok(await pg.evaluate(() => Object.values(__app.state.exercises).every(e => !e.interval || e.interval.cues.length === 0 || e.interval.cues.join() === 'L,R')), 'import: i cue diventano solo l\'alternanza SX/DX (il resto va nella nota)');
 await go('calendar-2026-11-25');
-ok((await txt('#view')).includes('4 × 7" · rest 3\' · 82.5%') && (await txt('#view')).includes('margine 2-3"'), 'la riga dell\'esercizio nasce dai parametri; il testo non parametrico resta come nota della sessione');
+ok((await txt('#view')).includes('4 × 7" · rest 3\' · 80%') && (await txt('#view')).includes('fermati prima di cedere'), 'la riga dell\'esercizio nasce dai parametri; il testo non parametrico resta come nota della sessione');
 await shot('1-calendario');
 
 // Massimali → kg
@@ -135,15 +134,15 @@ for (const [name, v] of [['Sloper', '20'], ['Pinch block L', '20'], ['Pinch bloc
 await go('home');
 home = await txt('#view');
 ok(home.includes('Sloper hang') && home.includes('Pull-ups') && !home.includes('Sloper BM2000'), 'Home: la giornata di oggi con i nomi della libreria');
-ok(home.includes('+4.5 kg') && home.includes('L 15 kg · R 18 kg') && home.includes('20.5 kg'), 'kg calcolati dai massimali');
+ok(home.includes('+2 kg') && home.includes('L 12.5 kg · R 15 kg') && home.includes('19 kg'), 'kg calcolati dai massimali');
 // parametri: i kg accanto alla % (nota del 30 nov), collegati nei due sensi
 await pg.evaluate(() => [...document.querySelectorAll('#view .blk')].find(e => e.innerText.includes('Sloper hang')).click()); await sleep(150);
 const kgF = () => pg.evaluate(() => { const l = [...document.querySelectorAll('.sheet label')]; const g = t => l.find(x => x.firstChild.textContent === t).querySelector('input').value; return g('% of max') + '|' + g('kg'); });
 const kg0 = await kgF();
 await pg.evaluate(() => { const i = [...document.querySelectorAll('.sheet label')].find(x => x.firstChild.textContent === '% of max').querySelector('input'); i.value = '90'; i.dispatchEvent(new Event('input')); });
 const kg1 = await kgF();
-await pg.evaluate(() => { const i = [...document.querySelectorAll('.sheet label')].find(x => x.firstChild.textContent === 'kg').querySelector('input'); i.value = '4.5'; i.dispatchEvent(new Event('input')); });
-ok(kg0 === '82.5|4.5' && kg1 === '90|11' && (await kgF()) === '82.5|4.5', 'parametri: kg calcolati dalla % e viceversa (' + [kg0, kg1, await kgF()].join(' → ') + ')');
+await pg.evaluate(() => { const i = [...document.querySelectorAll('.sheet label')].find(x => x.firstChild.textContent === 'kg').querySelector('input'); i.value = '2'; i.dispatchEvent(new Event('input')); });
+ok(kg0 === '80|2' && kg1 === '90|11' && (await kgF()) === '80|2', 'parametri: kg calcolati dalla % e viceversa (' + [kg0, kg1, await kgF()].join(' → ') + ')');
 await pg.evaluate(() => document.querySelectorAll('.overlay').forEach(o => o.remove()));
 await shot('2-home');
 
@@ -175,16 +174,16 @@ ok((await pg.$$('#view .play.done')).length === 1 && await pg.evaluate(() => __a
 // Esercizio a tempo (sloper 4 × 7"): preparazione → lavoro → recupero, kg e parametri nel timer
 await play('Sloper hang'); await sleep(60);
 ok((await txt('#p-ph')) === 'GET READY' && (await txt('#p-name')) === 'Sloper hang', 'sloper: preparazione');
-ok((await txt('#p-cue')).includes('82.5% max') && (await txt('#p-note')) === 'margine 2-3"', 'timer: parametri in evidenza, la nota del giorno sotto');
+ok((await txt('#p-cue')).includes('80% max') && (await txt('#p-note')) === 'fermati prima di cedere', 'timer: parametri in evidenza, la nota del giorno sotto');
 await adv(10500);
-ok((await txt('#p-ph')) === 'WORK' && (await txt('#p-round')) === 'Round 1 of 4' && (await txt('#p-kg')).startsWith('+4.5'), 'lavoro: round 1/4 con i kg');
+ok((await txt('#p-ph')) === 'WORK' && (await txt('#p-round')) === 'Round 1 of 4' && (await txt('#p-kg')).startsWith('+2'), 'lavoro: round 1/4 con i kg');
 await shot('5-timer');
 await adv(7500);
 ok((await txt('#p-ph')) === 'REST', 'hang finito → recupero');
 const c0 = await txt('#p-clock'); await pg.click('#p-plus'); ok((await txt('#p-clock')) !== c0, '+30 s sul recupero');
 await pg.click('#p-pause'); const c1 = await txt('#p-clock'); await adv(60000); ok((await txt('#p-clock')) === c1, 'pausa: il tempo non scorre'); await pg.click('#p-pause');
 const tb = await pg.evaluate(() => ({ rows: document.querySelectorAll('#p-table .tb-r').length, done: document.querySelectorAll('#p-table .tb-r.done').length, cur: [...document.querySelectorAll('#p-table .tb-r')].findIndex(r => r.classList.contains('cur')), kg: document.querySelector('#p-table .stp-in').value, head: document.querySelector('#p-table .tb-h').innerText }));
-ok(tb.rows === 4 && tb.done === 1 && tb.cur === 1 && tb.kg === '4.5' && tb.head.includes('kg over body weight'), 'tabella nel timer: 4 serie, la prima fatta, la seconda evidenziata, kg precompilati (' + JSON.stringify(tb) + ')');
+ok(tb.rows === 4 && tb.done === 1 && tb.cur === 1 && tb.kg === '2' && tb.head.includes('kg over body weight'), 'tabella nel timer: 4 serie, la prima fatta, la seconda evidenziata, kg precompilati (' + JSON.stringify(tb) + ')');
 await shot('5b-timer-tabella');
 // nota 24 nov: si scrive sopra al valore (niente "016"), e "+ Add set" aggiunge una serie vera al timer
 await pg.click('#p-table .stp-in'); await sleep(30); await pg.keyboard.type('6');
@@ -230,7 +229,7 @@ await clickText('Not done', '.sheet');
 await play('Pinch block'); await sleep(60);
 const pb0 = await pg.$$eval('#p-table .tb-r', r => r.length);
 { const kgs = await pg.$$eval('#p-table .tb-r', r => r.slice(0, 2).map(x => (x.querySelector('.tb-side') || {}).innerText + (x.querySelector('.stp-in') || {}).value).join());
-  ok(kgs === 'L15,R18', 'timer: i kg previsti per lato sono già nella tabella anche per i carichi sollevati (' + kgs + ')'); }
+  ok(kgs === 'L12.5,R15', 'timer: i kg previsti per lato sono già nella tabella anche per i carichi sollevati (' + kgs + ')'); }
 // fasi: L → cambio lato (10 s) → R → recupero della serie; il conteggio è per serie
 const phase = async () => `${await txt('#p-ph')}|${(await txt('#p-cue')).split(' · ')[0]}|${await txt('#p-round')}`;
 await adv(10500); const ph1 = await phase(); await adv(7500); const ph2 = await phase(); ok((await txt('#p-next')).startsWith('Up next: right · 7 s work (1/'), 'durante il cambio lato: Up next lavoro a destra (' + await txt('#p-next') + ')');
@@ -250,7 +249,7 @@ ok((await pg.$$('#view .play.done')).length === 2, '"Not done": nessuna registra
 // Durante l'allenamento si aggiungono, tolgono e riordinano esercizi dalla giornata stessa
 const nBlocks = (await pg.$$('#view .blk')).length;
 await clickText('+ Exercise', '#view');
-ok((await txt('.sheet')).includes('FINGERS') && (await txt('.sheet')).includes('Limit bouldering') && !/versioni|Karma|MoonBoard/.test(await txt('.sheet')), 'scelta esercizio: solo esercizi di base per categoria');
+ok((await txt('.sheet')).includes('FINGERS') && (await txt('.sheet')).includes('Limit bouldering') && !/versioni|di prova|MoonBoard/.test(await txt('.sheet')), 'scelta esercizio: solo esercizi di base per categoria');
 await pg.type('.sheet input', 'limit'); await sleep(80); await clickText('Limit bouldering', '.sheet', true);
 ok((await pg.$$('#view .blk')).length === nBlocks + 1, 'esercizio aggiunto a metà allenamento');
 await pg.evaluate(() => { const r = [...document.querySelectorAll('#view .blk')]; r[r.length - 1].querySelector('.play').click(); }); await sleep(60);
@@ -388,7 +387,7 @@ await clickText('Create test', '.sheet');
 ok((await txt('#view')).includes('Hang a una mano') && (await txt('#view')).includes('22 mm · one hand'), 'test personalizzato: tacca, mani e unità sono parametri');
 await shot('11-test', true);
 await go('library'); await shot('12-libreria');
-ok((await txt('#view')).includes('Limit bouldering') && !(await txt('#view')).includes('MY EXERCISES') && (await txt('#view')).includes('Circuito spray') && !/versioni|Karma|\d ×/.test(await txt('#view')), 'libreria: solo nomi, i miei esercizi nelle loro categorie; nessun parametro né descrizione');
+ok((await txt('#view')).includes('Limit bouldering') && !(await txt('#view')).includes('MY EXERCISES') && (await txt('#view')).includes('Circuito spray') && !/versioni|di prova|\d ×/.test(await txt('#view')), 'libreria: solo nomi, i miei esercizi nelle loro categorie; nessun parametro né descrizione');
 await go('calendar-2027-06-01');
 await shot('8-calendario-giorno');
 
@@ -408,9 +407,9 @@ ok((await txt('#view')).includes('L +12 kg · R -10 kg'), 'carico mostrato sotto
 ok(await pg.evaluate(() => { const l = __app.state.logs.filter(x => x.date === '2026-11-25'); return l.length === 1 && l[0].blocks.some(b => b.name === 'Pinch block'); }), 'esercizio registrato nella stessa giornata (una sola registrazione per giorno)');
 
 // Programmi: in More solo la voce; la pagina li divide in corso, futuri e passati
-await go('more'); ok((await txt('#more-programmes')).includes('Programmes') && (await txt('#more-programmes')).includes('1 in progress') && !(await txt('#view')).includes('Karma 8A+'), 'More: solo la voce Programmes con il riepilogo');
+await go('more'); ok((await txt('#more-programmes')).includes('Programmes') && (await txt('#more-programmes')).includes('1 in progress') && !(await txt('#view')).includes('Programma di prova'), 'More: solo la voce Programmes con il riepilogo');
 await pg.click('#more-programmes'); await sleep(100);
-ok(await pg.evaluate(() => location.hash === '#programmes') && /In progress\nKarma 8A\+[\s\S]*In progress/.test(await txt('#view')) && (await txt('#view')).includes('Import programme'), 'pagina Programmes: programma in corso marcato, import');
+ok(await pg.evaluate(() => location.hash === '#programmes') && /In progress\nProgramma di prova[\s\S]*In progress/.test(await txt('#view')) && (await txt('#view')).includes('Import programme'), 'pagina Programmes: programma in corso marcato, import');
 await pg.evaluate(() => { const p = JSON.parse(JSON.stringify(__app.state.plans[0])); p.id = 'old'; p.title = 'Old plan'; p.startDate = '2026-06-01'; p.weeks = p.weeks.slice(0, 2); delete p.shownFrom; delete p.shownUntil;
   const q = JSON.parse(JSON.stringify(p)); q.id = 'next'; q.title = 'Next plan'; q.startDate = '2027-06-07';
   for (const x of [p, q]) x.weeks.forEach(w => w.forEach(d => d.sessions.forEach(s => { s.id += x.id; }))); __app.state.plans.push(p, q); __app.render(); });
@@ -420,7 +419,7 @@ await shot('9b-programmi');
 await go('more'); ok((await txt('#more-programmes')).includes('1 in progress · 1 upcoming · 1 past'), 'More: riepilogo per stato');
 await pg.evaluate(() => { __app.state.plans = __app.state.plans.filter(p => p.id !== 'old' && p.id !== 'next'); });
 // Programmi: gestione da Altro, spostare la data di inizio sposta le sessioni nel calendario
-await go('programmes'); await clickText('Karma 8A+', '#view', true);
+await go('programmes'); await clickText('Programma di prova', '#view', true);
 const startBefore = await pg.evaluate(() => __app.state.plans[0].startDate);
 ok(await pg.$eval('.sheet input[type=date]', e => e.disabled) && (await txt('.sheet')).includes('cannot be moved'), 'programma già iniziato: la data di inizio non si sposta (le registrazioni resterebbero senza giornata)');
 await setVal('.sheet input[type=date]', '2026-11-25'); await clickText('Save', '.sheet');
@@ -430,9 +429,9 @@ await pg.evaluate(() => { const p = __app.state.plans[0]; p.startDate = Core.sta
 ok(await pg.evaluate(() => Core.firstSessionDate(__app.state.plans[0]) === '2026-11-25'), 'programma: la prima sessione cade nel giorno scelto, anche se non è lunedì');
 await shot('9-altro');
 // Export YAML: il programma esce come testo leggibile, che l'app rilegge uguale
-await go('programmes'); await clickText('Karma 8A+', '#view', true); await clickText('Export .yaml', '.sheet');
+await go('programmes'); await clickText('Programma di prova', '#view', true); await clickText('Export .yaml', '.sheet');
 const yamlOut = await pg.$eval('.sheet textarea', e => e.value);
-ok(/^title: Karma 8A\+$/m.test(yamlOut) && /^first_session: "2026-11-25"$/m.test(yamlOut) && /\n  - week: [\d,-]+\n    day: (mon|tue|wed|thu|fri|sat|sun)\n/.test(yamlOut), 'export: programma in YAML con settimane, giorni e data della prima sessione');
+ok(/^title: Programma di prova$/m.test(yamlOut) && /^first_session: "2026-11-25"$/m.test(yamlOut) && /\n  - week: [\d,-]+\n    day: (mon|tue|wed|thu|fri|sat|sun)\n/.test(yamlOut), 'export: programma in YAML con settimane, giorni e data della prima sessione');
 ok(await pg.evaluate(t => { const r = Core.importYaml(t); return r.plan.weeks.length === __app.state.plans[0].weeks.length; }, yamlOut), 'export: il testo esportato si reimporta');
 await pg.keyboard.press('Escape'); await pg.evaluate(() => document.querySelectorAll('.overlay').forEach(o => o.remove()));
 // Programma che si sovrappone a uno in corso: si sceglie cosa fare, le registrazioni non cambiano mai
@@ -442,22 +441,29 @@ const importOv = async date => { await go('programmes'); await (await pg.$('#vie
   await pg.evaluate(d => { document.querySelector('.sheet input[type=date]').value = d; }, date); await clickText('Import', '.sheet'); await sleep(150); };
 await importOv('2026-11-20');
 let ovt = await txt('.sheet');
-ok(ovt.includes('Programmes overlap') && ovt.includes('“Karma 8A+” and “Karma 8A+” both have training on') && ovt.includes('never changed') && /Use the new one from \d+ \w+/.test(ovt) && ovt.includes('Today stays as you logged it') && /Keep the current one, start the new one on \d+ \w+/.test(ovt), 'import sovrapposto: avviso con le due scelte (oggi è già iniziato: si sostituisce da domani)');
+ok(ovt.includes('Programmes overlap') && ovt.includes('“Programma di prova” and “Programma di prova” both have training on') && ovt.includes('never changed') && /Use the new one from \d+ \w+/.test(ovt) && ovt.includes('Today stays as you logged it') && /Keep the current one, start the new one on \d+ \w+/.test(ovt), 'import sovrapposto: avviso con le due scelte (oggi è già iniziato: si sostituisce da domani)');
 await shot('9b-sovrapposti');
 await clickText('Don\'t import', '.sheet'); await sleep(80);
 ok(await pg.evaluate(n => __app.state.plans.length === n, nPlansOv) && await snapOv() === before3, 'Don\'t import: niente importato');
 await pg.evaluate(() => document.querySelectorAll('.overlay').forEach(o => o.remove()));
 await importOv('2026-11-20');
+// Prima scelta: il nuovo copre il suo periodo (da dopo oggi, che è già iniziato), poi il vecchio riprende
+const ovState = () => pg.evaluate(id => { const st = __app.state, old = st.plans.find(p => p.id === id), nw = st.plans[st.plans.length - 1], days = Core.sessionDays(nw), last = days[days.length - 1];
+  return { until: old.shownUntil || null, first: days[0], inside: Core.sessionDays(old, days[0]).filter(d => d <= last).length, later: Core.sessionDays(old, last).length, shared: Core.sharedDays(old, nw, '2026-11-25').length, today: !!Core.locate(old, '2026-11-25'), from: nw.shownFrom, n: st.plans.length }; }, oldId);
+const undoOv = () => pg.evaluate(id => { const st = __app.state, old = st.plans.find(p => p.id === id); st.plans = st.plans.slice(0, st.plans.length - 1); delete old.shownUntil; delete old.pauses; }, oldId);
 await clickText('Use the new one from', '.sheet'); await sleep(200);
-const rep = await pg.evaluate(id => { const st = __app.state, old = st.plans.find(p => p.id === id), nw = st.plans[st.plans.length - 1];
-  return { until: old.shownUntil, first: Core.sessionDays(nw)[0], shared: Core.sharedDays(old, nw, '2026-11-25'), today: !!Core.locate(old, '2026-11-25'), from: nw.shownFrom, n: st.plans.length }; }, oldId);
-ok(rep.until < rep.first && !rep.shared.length && rep.today && rep.from === '2026-11-26' && rep.n === nPlansOv + 1 && await snapOv() === before3, 'Replace: il vecchio programma finisce oggi (già iniziato), il nuovo parte domani; registrazioni, test e viaggi identici');
+let rep = await ovState();
+ok(rep.until === null && rep.inside === 0 && rep.later > 0 && !rep.shared && rep.today && rep.from === '2026-11-26' && rep.n === nPlansOv + 1 && await snapOv() === before3, 'Use the new one: il nuovo copre dalla sua prima giornata dopo oggi (già iniziato) fino all\'ultima, poi il vecchio riprende; registrazioni, test e viaggi identici (' + JSON.stringify(rep) + ')');
+await undoOv(); await importOv('2026-11-20');
+await clickText('Replace the current one for good', '.sheet'); await sleep(200);
+rep = await ovState();
+ok(rep.until && rep.until < rep.first && rep.later === 0 && !rep.shared && rep.today && rep.from === '2026-11-26' && rep.n === nPlansOv + 1 && await snapOv() === before3, 'Replace for good: il vecchio programma finisce qui (oggi resta suo) e non riprende; registrazioni, test e viaggi identici');
 await go('calendar-2026-11-27');
 ok((await pg.$$eval('#view .card', c => c.filter(x => /min|Done/.test(x.innerText) && x.querySelector('.blk')).length)) <= 1, 'dopo Replace: una sola giornata per giorno');
 await go('calendar-2026-11-25');
 ok((await txt('#view')).includes('Sloper hang: +7 kg'), 'le registrazioni di oggi restano visibili');
 // Ripristino e prova di "Start after it ends"
-await pg.evaluate(id => { const st = __app.state; st.plans = st.plans.filter((p, i) => i < st.plans.length - 1); delete st.plans.find(p => p.id === id).shownUntil; }, oldId);
+await undoOv();
 await importOv('2026-11-20');
 await clickText('Keep the current one', '.sheet'); await sleep(200);
 const aft = await pg.evaluate(id => { const st = __app.state, old = st.plans.find(p => p.id === id), nw = st.plans[st.plans.length - 1];
@@ -517,16 +523,16 @@ await shot('15-trip-sheet');
 await clickText('Save', '.sheet'); await sleep(150);
 let tv = await txt('#view');
 ok(/^#trip-/.test(await pg.evaluate(() => location.hash)) && tv.includes('Fontainebleau spring') && tv.includes('14 – 28 Mar 2027') && tv.includes('in 109 days') && tv.includes('Confirmed'), 'nuovo viaggio: dettaglio con date e giorni alla partenza');
-for (const [name, grade, style] of [['Karma', '8A+', 'boulder'], ['Rainbow', '7a', 'route']]) {
+for (const [name, grade, style] of [['Falco', '7C+', 'boulder'], ['Onda', '7a', 'route']]) {
   await clickText('+ Project', '#view');
-  await sheetSet('input.inp', 0, name); await sheetSet('select', 1, style); await sheetSet('select', 0, grade); await sheetSet('input.inp', 1, 'Franchard');
+  await sheetSet('input.inp', 0, name); await sheetSet('select', 1, style); await sheetSet('select', 0, grade); await sheetSet('input.inp', 1, 'Settore uno');
   await clickText('Save', '.sheet'); await sleep(100);
 }
 tv = await txt('#view');
 if (process.env.DBG) console.log(JSON.stringify(tv));
-ok(tv.includes('Karma8A+') && tv.includes('Rainbow7a') && tv.includes('0/2 sent'), 'progetti: grado Font per i blocchi, scala francese per le vie');
+ok(tv.includes('Falco7C+') && tv.includes('Onda7a') && tv.includes('0/2 sent'), 'progetti: grado Font per i blocchi, scala francese per le vie');
 await pg.click('#view .pdot'); await sleep(80);
-ok((await pg.$eval('#toast', e => e.innerText)).includes('Karma sent! 1/2') && await pg.$eval('#view .pdot', e => e.classList.contains('pop')), 'un tocco sul cerchio: progetto chiuso, animazione e messaggio');
+ok((await pg.$eval('#toast', e => e.innerText)).includes('Falco sent! 1/2') && await pg.$eval('#view .pdot', e => e.classList.contains('pop')), 'un tocco sul cerchio: progetto chiuso, animazione e messaggio');
 await sleep(500);
 tv = await txt('#view');
 ok(tv.includes('1/2 sent') && tv.includes('sent 25 Nov 2026') && await pg.evaluate(() => __app.state.trips[0].projects[0].sentOn === '2026-11-25'), 'progetto chiuso con la data di oggi');
@@ -634,16 +640,15 @@ ok(resc.length === 1 && resc[0] === '{"v":7,"plans":', 'dati illeggibili: copia 
 ok((await txt('#view')).includes('could not be read') && (await txt('#view')).includes('Export old data'), 'la Home avvisa e propone di esportare i vecchi dati');
 await pg.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.includes('.rescue-')) localStorage.removeItem(k); });
 
-// Backup reale di Leo (se presente): programma che apre con un giorno di riposo, prima sessione spostata a mercoledì 18
-const REAL = new URL('../private/backup-2026-11-17.json', import.meta.url);
-if (fs.existsSync(REAL)) {
-  await pg.evaluate(t => { localStorage.setItem('allenamento.v1', t); location.reload(); }, fs.readFileSync(REAL, 'utf8'));
+// Backup vecchio (v7, prima dei viaggi) con un programma che apre con un giorno di riposo: prima sessione spostata a mercoledì 18
+{
+  await pg.evaluate(t => { localStorage.setItem('allenamento.v1', t); location.reload(); }, JSON.stringify(statoV7()));
   await sleep(500);
-  ok(await pg.evaluate(() => Array.isArray(__app.state.trips) && __app.state.trips.length === 0), 'backup reale precedente ai viaggi: si apre senza errori, nessun viaggio');
-  await go('programmes'); await clickText('Karma - Fase 1', '#view', true);
-  ok(await pg.$eval('.sheet input[type=date]', e => e.value) === '2026-11-17', 'backup reale: la data mostrata è quella della prima sessione (mar 17)');
+  ok(await pg.evaluate(() => Array.isArray(__app.state.trips) && __app.state.trips.length === 0), 'backup v7, precedente ai viaggi: si apre senza errori, nessun viaggio');
+  await go('programmes'); await clickText('Programma v7 di prova', '#view', true);
+  ok(await pg.$eval('.sheet input[type=date]', e => e.value) === '2026-11-17', 'backup v7: la data mostrata è quella della prima sessione (mar 17)');
   await setVal('.sheet input[type=date]', '2026-11-18'); await clickText('Save', '.sheet');
-  ok(await pg.evaluate(() => __app.state.plans[0].startDate === '2026-11-17'), 'backup reale: prima sessione mercoledì 18');
+  ok(await pg.evaluate(() => __app.state.plans[0].startDate === '2026-11-17'), 'backup v7: prima sessione mercoledì 18');
   await go('calendar-2026-11-17'); const d17 = await txt('#view');
   await go('calendar-2026-11-18'); const d18 = await txt('#view');
   ok(d17.includes('Rest day') && !d18.includes('Rest day'), 'calendario: nulla il 17, la prima giornata il 18');
@@ -662,7 +667,7 @@ await pg.evaluate(() => {
   const old = { v: 6, plans: [], activePlan: null, extras: [{ id: 'x0', date: '2026-11-26', title: 'Vuota', blocks: [] }, { id: 'x1', date: '2026-11-25', title: 'Dita a casa', blocks: [{ id: 'b1', exId: 'e1', minutes: 7, note: 'lento' }, { id: 'b2', exId: 'e2', minutes: 8 }, { id: 'b3', exId: 'e3', minutes: 5 }, { id: 'b4', exId: 'e4', minutes: 20 }] }],
     exercises: { e1: { id: 'e1', std: 'wrist-curl', name: 'Flessione polso', slot: 'strength', interval: null, load: null, surface: '' },
       e2: { id: 'e2', std: 'pinch-lift', name: 'Pinch block', slot: 'strength', interval: { rounds: 6, workSeconds: 7, restSeconds: 75, cues: ['SX', 'DX'] }, load: { ref: 'pinch', mode: 'lift', pct: 75 }, surface: '' },
-      e3: { id: 'e3', std: null, name: 'Sospensioni di Leo', slot: 'strength', interval: null, load: null, surface: '' },
+      e3: { id: 'e3', std: null, name: 'Sospensioni a modo mio', slot: 'strength', interval: null, load: null, surface: '' },
       e4: { id: 'e4', std: 'warmup-wall', name: 'Riscaldamento al muro', slot: 'warmup', interval: null, load: null, surface: '' } },
     testDefs: [{ key: 'bw', name: 'Peso corporeo', unit: 'kg', mode: 'value' }, { key: 'pinchL', name: 'Pinch block SX', unit: 'kg', mode: 'lift', seconds: 7, hands: 1 }, { key: 'pinchR', name: 'Pinch block DX', unit: 'kg', mode: 'lift', seconds: 7, hands: 1 }],
     tests: [{ id: 't1', key: 'pinchL', date: '2026-11-20', value: 20 }, { id: 't2', key: 'pinchR', date: '2026-11-20', value: 24 }], custom: [], notes: [],
@@ -680,9 +685,9 @@ ok(m7.nb === 3 && !m7.e4, 'migrazione v11: il riscaldamento esce dalle giornate 
 ok(m7.secs === 'fingers,conditioning,strength' && m7.e3s === 'conditioning', 'migrazione v11: registrazioni ed esercizi personali nelle nuove categorie');
 ok(m7.nx === 1, 'migrazione v9: le giornate senza esercizi spariscono');
 ok(m7.mins === '7,4,5', 'migrazioni v8 + v17: con un timer i minuti sono quelli calcolati (Pinch 8 → 7 → 4 in serie L+R), senza timer restano (' + m7.mins + ')');
-ok(m7.e3 === 'Sospensioni di Leo' && m7.title === 'Dita a casa' && m7.note === 'lento', 'nomi, titoli e note scritti dall\'utente restano come sono');
+ok(m7.e3 === 'Sospensioni a modo mio' && m7.title === 'Dita a casa' && m7.note === 'lento', 'nomi, titoli e note scritti dall\'utente restano come sono');
 await go('home');
-ok((await txt('#view')).includes('L 15 kg · R 18 kg') && (await txt('#view')).includes('Wrist curl') && (await txt('#view')).includes('Sospensioni di Leo'), 'dopo la migrazione i kg per lato si calcolano ancora dai massimali');
+ok((await txt('#view')).includes('L 15 kg · R 18 kg') && (await txt('#view')).includes('Wrist curl') && (await txt('#view')).includes('Sospensioni a modo mio'), 'dopo la migrazione i kg per lato si calcolano ancora dai massimali');
 await go('analytics');
 ok(/Pinch block L/.test(await txt('#view')) && /Pinch block R/.test(await txt('#view')), 'i carichi registrati prima della migrazione restano nelle serie per lato');
 ok(errors.length === 0, 'nessun errore in console' + (errors.length ? ': ' + errors.join(' | ') : ''));

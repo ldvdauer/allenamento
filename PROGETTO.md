@@ -6,7 +6,7 @@ Chi riprende il progetto, persona o agente, parte da qui. Regole di lavoro: `AGE
 
 - **Ora:** app in uso quotidiano da Leo, versione in `docs/version.json`. Ultima consegna: barra di stato coperta e pagina ferma sotto il timer (PR #41, 30 dicembre 2026)
 - **Fase:** funzioni congelate. Si lavora su aspetto, comodità d'uso e difetti; una funzione nuova solo se la chiede Leo
-- **Prossimo passo:** `tasks/001-test-senza-dati-privati.md`, approvato il 30 dicembre 2026, assegnato a Test
+- **Prossimo passo:** `tasks/002-mezzi-chili-nel-timer.md`, da approvare
 - **App:** https://ldvdauer.github.io/allenamento/
 
 ## Concept
@@ -59,13 +59,13 @@ Circuiti e superset, modelli di sessione, critical force e Tindeq, elenco delle 
 - Durante una transizione tra schermate (0,2–0,4 s) un tocco va perso.
 - La categoria di un esercizio standard è fissa.
 - Il ▶ c'è solo nella giornata di oggi.
-- Il repository è pubblico e contiene un programma vero di Leo, `Karma - Fase 1.yaml`, usato da `test/e2e-real.mjs`.
+- Il repository è pubblico e contiene un programma vero di Leo, `Karma - Fase 1.yaml`, usato da `test/core.test.js`.
 - Un programma tagliato da una versione precedente alla PR #40 non riprende da solo: va eliminato e reimportato.
 
 ## Aperte
 
-- `test/e2e.mjs`, la prova più ampia, non gira dal 22 dicembre 2026: manca `private/Karma-8A+.yaml`. Le attese sul foglio di sovrapposizione sono state aggiornate senza poterle eseguire.
-- Le altre prove con dati reali si saltano in un clone pulito, perché i backup non sono nel repository (`tasks/001-test-senza-dati-privati.md`).
+- Difetto medio: nel timer, a 375 px o meno, i mezzi chili si leggono tagliati (`tasks/002-mezzi-chili-nel-timer.md`).
+- `Karma - Fase 1.yaml` serve ormai solo a un test unitario: si può togliere dal repository pubblico (resta nella storia di git).
 - Non verificati su iPhone: correzioni della PR #41 (fascia della barra di stato, scorrimento della tabella nel timer), switch nativi, sfocatura della barra, swipe dal bordo, audio con app di musica diverse da Spotify.
 
 ## Storia

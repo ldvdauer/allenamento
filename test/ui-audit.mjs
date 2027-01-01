@@ -1,11 +1,10 @@
-// Audit UI (fase 1 stile iOS, 4 dic): con i dati reali di Leo ogni schermata deve rispettare le regole minime HIG
+// Audit UI (fase 1 stile iOS, 4 dic): con lo stato inventato di fixtures/stato.mjs ogni schermata deve rispettare le regole minime HIG
 // che abbiamo adottato: aree toccabili ≥ 44×44 pt, testo ≥ 12 px, niente scroll orizzontale, nessun errore JS.
-// Usa private/backup-2026-12-02.json (non versionato); se manca il test si salta. SHOTS=<cartella> salva le schermate.
-import { existsSync, readFileSync } from 'node:fs';
+// SHOTS=<cartella> salva le schermate.
 import puppeteer from 'puppeteer-core';
 import { fileURLToPath } from 'node:url';
-const BK = fileURLToPath(new URL('../private/backup-2026-12-02.json', import.meta.url));
-if (!existsSync(BK)) { console.log('Audit UI saltato: manca ' + BK); process.exit(0); }
+import { stato } from './fixtures/stato.mjs';
+const DATI = JSON.stringify(stato());
 const SHOTS = process.env.SHOTS, MIN_TARGET = 44, MIN_FONT = 12;
 const ok = (c, msg) => { if (!c) throw new Error('FALLITO: ' + msg); console.log('ok  ' + msg); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -16,7 +15,7 @@ const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('console',
 await pg.evaluateOnNewDocument(() => { const RD = Date, t0 = new RD(2026, 11, 3, 10, 0, 0).getTime(), s = RD.now();
   class D extends RD { constructor(...a) { if (a.length) super(...a); else super(t0 + (RD.now() - s)); } static now() { return t0 + (RD.now() - s); } } window.Date = D; });
 await pg.goto('file://' + fileURLToPath(new URL('../dist/index.html', import.meta.url))); await sleep(200);
-await pg.evaluate(s => localStorage.setItem('allenamento.v1', s), readFileSync(BK, 'utf8')); await pg.reload(); await sleep(500);
+await pg.evaluate(s => localStorage.setItem('allenamento.v1', s), DATI); await pg.reload(); await sleep(500);
 
 const measure = () => pg.evaluate((MIN_TARGET, MIN_FONT) => {
   const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width && r.height && cs.visibility !== 'hidden' && cs.display !== 'none'; };
@@ -48,12 +47,12 @@ await pg.evaluate(() => { location.hash = 'analytics'; }); await sleep(400);
 await pg.evaluate(() => { const s = [...document.querySelectorAll('#view select')].find(x => [...x.options].some(o => o.value === '7')); s.value = '7'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(400);
 const rows = await pg.evaluate(() => [...document.querySelectorAll('#view .prog-r')].map(r => r.innerText.replace(/\s+/g, ' ')).filter(t => /grade ever/.test(t)));
 console.log('    ' + rows.join(' | '));
-ok(rows.length === 3 && rows.some(t => /Top grade ever · 26 Nov 7A no change/.test(t)) && rows.some(t => /MoonBoard Top grade ever · 24 Nov 6C$/.test(t)) && rows.some(t => /Top grade ever · 28 Nov 6C\+$/.test(t)),
+ok(rows.length === 4 && rows.some(t => /Kilter HW Top grade ever · 25 Nov 6C\+ no change/.test(t)) && rows.some(t => /MoonBoard Top grade ever · 22 Nov 6B\+$/.test(t)) && rows.some(t => /Gym Top grade ever · 29 Nov 6B \+3 grades$/.test(t)) && rows.some(t => /Indoor-Lead Top route grade ever · 1 Dec 6b\+$/.test(t)),
   'Analytics: per ogni superficie il grado massimo di sempre con la data del record (nessun "top grade della settimana")');
 ok(!/each week|per week/.test(await pg.$eval('#view', e => e.innerText)), 'Analytics: sparito il grado massimo settimanale');
-await pg.evaluate(() => [...document.querySelectorAll('#view .prog-r')].find(r => /26 Nov/.test(r.innerText) && /grade ever/.test(r.innerText)).click()); await sleep(300);
-ok(await pg.evaluate(() => { const sh = document.querySelector('.sheet'); return sh && /A new point each time you beat it/.test(sh.innerText) && /23 Nov/.test(sh.innerText) && /26 Nov/.test(sh.innerText) && !/30 Nov|2 Dec/.test(sh.innerText); }),
-  'tocco: andamento del record (23 nov 6B+ → 26 nov 7A), senza i giorni in cui il record non è salito');
+await pg.evaluate(() => [...document.querySelectorAll('#view .prog-r')].find(r => /25 Nov/.test(r.innerText) && /grade ever/.test(r.innerText)).click()); await sleep(300);
+ok(await pg.evaluate(() => { const sh = document.querySelector('.sheet'); return sh && /A new point each time you beat it/.test(sh.innerText) && /20 Nov/.test(sh.innerText) && /25 Nov/.test(sh.innerText) && !/1 Dec/.test(sh.innerText); }),
+  'tocco: andamento del record (20 nov 6A+ → 25 nov 6C+), senza i giorni in cui il record non è salito');
 await pg.evaluate(() => document.querySelectorAll('.overlay').forEach(o => o.remove()));
 // Scheda dell'esercizio (parametri, switch L/R) e player del timer
 await pg.evaluate(() => { location.hash = 'home'; }); await sleep(300);
@@ -71,7 +70,7 @@ ok(await pg.evaluate(() => { const t = [...document.querySelectorAll('#view .blk
 await pg.evaluate(() => document.querySelectorAll('.overlay').forEach(o => o.remove()));
 await pg.evaluate(() => [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.play')).querySelector('.play').click()); await sleep(400); await check('timer');
 // Tabella del timer (bug del 7 dic): con ripetizioni + kg i due stepper uscivano dal bordo destro della riga.
-// Il 7 dic nel backup ci sono Overhead press (reps + kg, L/R) e Pinch block (solo kg, L/R); si prova su tre larghezze di iPhone.
+// Lunedì 7 dic nello stato di prova ci sono Overhead press (reps + kg, L/R) e Pinch block (solo kg, L/R); si prova su tre larghezze di iPhone.
 for (const width of [390, 375, 320]) {
   const p2 = await b.newPage();
   await p2.setViewport({ width, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -80,7 +79,7 @@ for (const width of [390, 375, 320]) {
   await p2.evaluateOnNewDocument(() => { const RD = Date, t0 = new RD(2026, 11, 7, 10, 0, 0).getTime(), s = RD.now();
     class D extends RD { constructor(...a) { if (a.length) super(...a); else super(t0 + (RD.now() - s)); } static now() { return t0 + (RD.now() - s); } } window.Date = D; });
   await p2.goto('file://' + fileURLToPath(new URL('../dist/index.html', import.meta.url))); await sleep(200);
-  await p2.evaluate(s => localStorage.setItem('allenamento.v1', s), readFileSync(BK, 'utf8')); await p2.reload(); await sleep(500);
+  await p2.evaluate(s => localStorage.setItem('allenamento.v1', s), DATI); await p2.reload(); await sleep(500);
   if (width === 390) {
     // Chip dei parametri (7 dic): presa, tacca, mani e superficie in evidenza nella riga del giorno e nel timer
     const chips = n => p2.evaluate(n => { const r = [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith(n)); return [...r.querySelectorAll('.chip')].map(c => c.className.replace('chip ', '') + ':' + [...c.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim()).join(','); }, n);
@@ -96,7 +95,7 @@ for (const width of [390, 375, 320]) {
       ex.surface = was; __app.render(); return good; }), 'chip: Gym ha la sua icona (presa viola a contorno), non la montagna (11 dic)');
     ok(await p2.evaluate(() => { const S = __app.state, r = [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith('Limit bouldering'));
       let ex = null; for (const p of S.plans) for (const w of p.weeks) for (const d of w) for (const x of d.sessions || []) for (const bl of x.blocks) if (bl.id === r.dataset.id) ex = S.exercises[bl.exId];
-      const hw = (S.surfaces || []).find(x => /kilter/i.test(x.name) && /\bhw\b|home\s?wall/i.test(x.name)); if (!hw) return 'manca la superficie Kilter HW nel backup';
+      const hw = (S.surfaces || []).find(x => /kilter/i.test(x.name) && /\bhw\b|home\s?wall/i.test(x.name)); if (!hw) return 'manca la superficie Kilter HW nello stato di prova';
       const was = ex.surface, chk = k => { ex.surface = k; __app.render(); const m = [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith('Limit bouldering')).querySelector('.c-surf .bmark'); return m ? m.textContent + ' ' + getComputedStyle(m).color : 'nessuna'; };
       const res = [chk(hw.key), chk('kilter')]; ex.surface = was; __app.render(); return res.join(' | '); }) === 'K rgb(224, 64, 251) | K rgb(61, 220, 132)', 'chip: Kilter HW ha la K fucsia-viola, la Kilter Board resta verde (11 dic)');
     ok(await p2.evaluate(() => { const S = __app.state, row = () => [...document.querySelectorAll('#view .blk')].find(e => e.querySelector('.n').textContent.trim().endsWith('Limit bouldering'));
@@ -183,5 +182,27 @@ for (const width of [390, 375, 320]) {
   }
   await p2.close();
 }
-ok(errs.length === 0, 'nessun errore JS' + (errs.length ? ': ' + errs.join(' | ') : ''));
+// Mezzi chili (30 dic): con ripetizioni + kg, "13.5" deve leggersi intero, non "13.". Per ultima, così un difetto qui non nasconde le altre prove.
+{
+  const st = stato();
+  for (const l of st.logs) for (const x of l.blocks) if (x.key === 'press|' && x.kgs) { x.kgs[1].kg = 13.5; for (const r of x.rows) if (r.side === 'R') r.kg = 13.5; }
+  const cut = [];
+  await pg.evaluate(s => localStorage.setItem('allenamento.v1', s), JSON.stringify(st));
+  for (const width of [390, 375, 320]) {
+    await pg.setViewport({ width, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await pg.goto('file://' + fileURLToPath(new URL('../dist/index.html', import.meta.url)) + '#home'); await pg.reload(); await sleep(500);
+    // oggi (gio 3 dic) non c'è Overhead press: si aggiunge quello di lunedì alla giornata, solo in memoria
+    await pg.evaluate(() => { const S = __app.state, w = S.plans[1].weeks[1], src = w[0].sessions[0].blocks.find(x => S.exercises[x.exId].std === 'press'); w[3].sessions[0].blocks.unshift({ ...src, id: 'mezzi' }); __app.render(); document.querySelector('#view .blk[data-id="mezzi"] .play').click(); }); await sleep(400);
+    const v = await pg.evaluate(() => [...document.querySelectorAll('#p-table .stp-in')].filter(e => e.value === '13.5').map(e => { const c = document.createElement('canvas').getContext('2d'), cs = getComputedStyle(e); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; return [Math.round(c.measureText(e.value).width), e.clientWidth]; }));
+    if (!v.length) cut.push(`${width}px: nessuna riga con 13.5`); else if (v.some(([t, w]) => t > w + 0.5)) cut.push(`${width}px: ${v[0][0]} px in ${v[0][1]}`);
+    if (SHOTS) await pg.screenshot({ path: `${SHOTS}/ui-mezzi-${width}.png` });
+  }
+  ok(errs.length === 0, 'nessun errore JS' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  // Difetto noto, tasks/001: a 375 e 320 px l'app taglia il valore. Si tollera solo questo; ogni altro esito fa fallire la prova.
+  // Quando l'app è corretta, togliere NOTI: il controllo torna severo anche a 375 e 320.
+  const NOTI = ['375px: ', '320px: '], nuovi = cut.filter(x => /nessuna riga/.test(x) || !NOTI.some(n => x.startsWith(n)));
+  ok(nuovi.length === 0, 'timer Overhead press: "13.5" presente a tutte le larghezze e leggibile a 390 px' + (nuovi.length ? ' — ' + nuovi.join('; ') : ''));
+  if (cut.length) console.log('DIFETTO NOTO (tasks/001): timer Overhead press, "13.5" tagliato a ' + cut.join('; '));
+  else console.log('ok  timer Overhead press: "13.5" leggibile anche a 375 e 320 px (difetto noto risolto: togliere NOTI da ui-audit.mjs)');
+}
 await b.close(); console.log('AUDIT UI OK');

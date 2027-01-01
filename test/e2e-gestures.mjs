@@ -1,11 +1,10 @@
-// Fase 2 UI (4 dic): gesti iOS con i dati reali di Leo (private/backup-2026-12-02.json, non versionato).
+// Fase 2 UI (4 dic): gesti iOS, con lo stato inventato di fixtures/stato.mjs (oggi = gio 3 dic 2026).
 // Sheet: grabber, swipe giù per chiudere, modifiche non salvate. Cronologia: tab e segmented non la riempiono, "‹ More" torna indietro.
 // Righe degli esercizi: swipe a sinistra → Move / Remove con Undo.
-import { existsSync, readFileSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
 import { fileURLToPath } from 'node:url';
-const BK = fileURLToPath(new URL('../private/backup-2026-12-02.json', import.meta.url));
-if (!existsSync(BK)) { console.log('E2E gesti saltato: manca ' + BK); process.exit(0); }
+import { stato } from './fixtures/stato.mjs';
+const DATI = JSON.stringify(stato());
 const SHOTS = process.env.SHOTS;
 const ok = (c, msg) => { if (!c) throw new Error('FALLITO: ' + msg); console.log('ok  ' + msg); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -19,7 +18,7 @@ async function page(reduced) {
   await pg.evaluateOnNewDocument(() => { const RD = Date, t0 = new RD(2026, 11, 3, 10, 0, 0).getTime(), s = RD.now();
     class D extends RD { constructor(...a) { if (a.length) super(...a); else super(t0 + (RD.now() - s)); } static now() { return t0 + (RD.now() - s); } } window.Date = D; });
   await pg.goto('file://' + fileURLToPath(new URL('../dist/index.html', import.meta.url))); await sleep(200);
-  await pg.evaluate(s => localStorage.setItem('allenamento.v1', s), readFileSync(BK, 'utf8')); await pg.reload(); await sleep(500);
+  await pg.evaluate(s => localStorage.setItem('allenamento.v1', s), DATI); await pg.reload(); await sleep(500);
   return pg;
 }
 /** Trascina con il dito da (x0,y0) a (x1,y1) in `steps` passi, `ms` millisecondi in tutto. */
