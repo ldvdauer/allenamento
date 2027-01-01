@@ -59,6 +59,6 @@ A tutte e tre le larghezze, nella tabella del timer: nessuno scorrimento orizzon
 
 `npm run check`: 58 test. `npm run test:browser`: 7 prove superate, 0 saltate, compreso il backup privato (registrazioni identiche). `docs/` corrisponde al codice.
 
-**Lieve, già presente prima: kg tagliati nelle righe con i pallini.** Passi: esercizio a serie raggruppate con ripetizioni e kg (3 × 3 da 12 reps), ▶, scrivere 102.5. Atteso: "102.5". Ottenuto: l'ultima cifra è tagliata a 390 e 375 px (49 px in 42-43); a 320 px si legge "10" (41 in 18), e anche "13.5" è tagliato (30 in 18). Il valore salvato è giusto. `src/style.css:408-409`. Prima lo spazio era minore (31, 24 e 9 px). In `ui-audit` è un "DIFETTO NOTO" con questo task.
+**Lieve, già presente prima: kg tagliati nelle righe con i pallini.** Passi: esercizio a serie raggruppate con ripetizioni e kg (3 × 3 da 12 reps), ▶, scrivere 102.5. Atteso: "102.5". Ottenuto: l'ultima cifra è tagliata a 390 e 375 px (49 px in 42-43); a 320 px si legge "10" (41 in 18), e anche "13.5" è tagliato (30 in 18). Il valore nel campo resta giusto; il salvataggio in questo caso non è verificato. `src/style.css:408-409`. Prima lo spazio era minore (31, 24 e 9 px). In `ui-audit` è un "DIFETTO NOTO" con questo task.
 
 **Da provare a Leo:** su iPhone, un carico con mezzo chilo nel timer di un esercizio L/R.
