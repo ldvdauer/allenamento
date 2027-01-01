@@ -46,3 +46,19 @@ A tutte e tre le larghezze, nella tabella del timer: nessuno scorrimento orizzon
 **Non verificato.** iPhone vero: il carattere di iOS può essere più largo di quello di Chrome, e a 320 px il margine è di 3 px.
 
 **Per Test.** `ui-audit` segnala che il difetto noto è risolto: si può togliere `NOTI`.
+
+### Test, 1 gennaio 2027
+
+**Consegna superata, 5 criteri su 5.** Nessun difetto grave o medio.
+
+1. **Superato.** "13.5" e "102.5" interi a 320, 375 e 390 px, con reps a due cifre, in card L/R e righe normali. Spazio per "102.5" (49 px; 41 a 320): L/R 52, 52, 44 a 390, 375, 320; righe normali 52 ovunque. Interi anche a 360, 374, 389 e 430 px.
+2. **Superato.** Nessuno scorrimento orizzontale, pulsanti 44 × 44, numeri da almeno 15 px.
+3. **Superato, a giudizio dalle schermate prima e dopo.** A 390 px i numeri hanno lo stesso carattere; nelle card L/R lo stepper delle reps è più stretto di 12 px.
+4. **Superato.** `NOTI` del task 001 tolto: 13.5 e 102.5 sono controlli normali. La prova fallisce sulla versione di prima e se lo stepper dei kg torna a 132 px.
+5. **Superato.** `Karma - Fase 1.yaml` tolto (resta nella storia di git). Il test usa `test/fixtures/programma.yaml`, stessa asserzione.
+
+`npm run check`: 58 test. `npm run test:browser`: 7 prove superate, 0 saltate, compreso il backup privato (registrazioni identiche). `docs/` corrisponde al codice.
+
+**Lieve, già presente prima: kg tagliati nelle righe con i pallini.** Passi: esercizio a serie raggruppate con ripetizioni e kg (3 × 3 da 12 reps), ▶, scrivere 102.5. Atteso: "102.5". Ottenuto: l'ultima cifra è tagliata a 390 e 375 px (49 px in 42-43); a 320 px si legge "10" (41 in 18), e anche "13.5" è tagliato (30 in 18). Il valore salvato è giusto. `src/style.css:408-409`. Prima lo spazio era minore (31, 24 e 9 px). In `ui-audit` è un "DIFETTO NOTO" con questo task.
+
+**Da provare a Leo:** su iPhone, un carico con mezzo chilo nel timer di un esercizio L/R.

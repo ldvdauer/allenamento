@@ -457,8 +457,8 @@ test('guida: l\'esempio del formato nella guida si importa senza errori', () => 
   assert.equal(r.plan.weeks.flat().filter(d => d.sessions.length).length, 3); // week: 1-3, un giorno
 });
 
-test('programma nel repository: Karma - Fase 1.yaml è valido', () => {
-  const r = C.importYaml(fs.readFileSync(require.resolve('../Karma - Fase 1.yaml'), 'utf8'));
+test('programma di prova: fixtures/programma.yaml è valido', () => {
+  const r = C.importYaml(fs.readFileSync(require.resolve('./fixtures/programma.yaml'), 'utf8'));
   assert.equal(r.plan.weeks.length, 4);
 });
 

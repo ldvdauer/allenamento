@@ -182,27 +182,35 @@ for (const width of [390, 375, 320]) {
   }
   await p2.close();
 }
-// Mezzi chili (30 dic): con ripetizioni + kg, "13.5" deve leggersi intero, non "13.". Per ultima, così un difetto qui non nasconde le altre prove.
+// Mezzi chili (30 dic, task 002): con ripetizioni a due cifre + kg, "13.5" e "102.5" si leggono interi, non "13." o "102".
+// Stesso esercizio in tre forme: card L/R, righe normali, righe con i pallini delle serie raggruppate.
 {
-  const st = stato();
-  for (const l of st.logs) for (const x of l.blocks) if (x.key === 'press|' && x.kgs) { x.kgs[1].kg = 13.5; for (const r of x.rows) if (r.side === 'R') r.kg = 13.5; }
-  const cut = [];
-  await pg.evaluate(s => localStorage.setItem('allenamento.v1', s), JSON.stringify(st));
-  for (const width of [390, 375, 320]) {
+  const tagliati = [], noti = [];
+  // Difetto noto, tasks/002: con i pallini lo spazio non basta. Si tollerano solo questi casi.
+  const NOTI = ['pallini 102.5 a 390px', 'pallini 102.5 a 375px', 'pallini 102.5 a 320px', 'pallini 13.5 a 320px'];
+  const FORME = { 'L/R': { rounds: 3, cues: ['L', 'R'], sides: 2, switchSeconds: 10 }, normali: { rounds: 3, cues: [] }, pallini: { rounds: 9, cues: [], roundsPerSet: 3, setRestSeconds: 120 } };
+  await pg.evaluate(s => localStorage.setItem('allenamento.v1', s), JSON.stringify(stato()));
+  for (const width of [390, 375, 320]) for (const [forma, iv] of Object.entries(FORME)) {
     await pg.setViewport({ width, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     await pg.goto('file://' + fileURLToPath(new URL('../dist/index.html', import.meta.url)) + '#home'); await pg.reload(); await sleep(500);
-    // oggi (gio 3 dic) non c'è Overhead press: si aggiunge quello di lunedì alla giornata, solo in memoria
-    await pg.evaluate(() => { const S = __app.state, w = S.plans[1].weeks[1], src = w[0].sessions[0].blocks.find(x => S.exercises[x.exId].std === 'press'); w[3].sessions[0].blocks.unshift({ ...src, id: 'mezzi' }); __app.render(); document.querySelector('#view .blk[data-id="mezzi"] .play').click(); }); await sleep(400);
-    const v = await pg.evaluate(() => [...document.querySelectorAll('#p-table .stp-in')].filter(e => e.value === '13.5').map(e => { const c = document.createElement('canvas').getContext('2d'), cs = getComputedStyle(e); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; return [Math.round(c.measureText(e.value).width), e.clientWidth]; }));
-    if (!v.length) cut.push(`${width}px: nessuna riga con 13.5`); else if (v.some(([t, w]) => t > w + 0.5)) cut.push(`${width}px: ${v[0][0]} px in ${v[0][1]}`);
-    if (SHOTS) await pg.screenshot({ path: `${SHOTS}/ui-mezzi-${width}.png` });
+    await pg.evaluate(iv => { const S = __app.state, bl = S.plans[1].weeks[1][3].sessions[0].blocks.find(x => S.exercises[x.exId].std === 'pullup');
+      S.exercises[bl.exId].interval = { reps: 12, workSeconds: 45, restSeconds: 60, selfPaced: true, ...iv }; __app.render(); document.querySelector(`#view .blk[data-id="${bl.id}"] .play`).click(); }, iv); await sleep(400);
+    for (const kg of ['13.5', '102.5']) {
+      const m = await pg.evaluate(kg => {
+        for (const e of document.querySelectorAll('#p-table .stp-in')) { e.focus(); e.value = kg; for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, { bubbles: true })); e.blur(); }
+        const c = document.createElement('canvas').getContext('2d'), largo = e => { const cs = getComputedStyle(e); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; return [Math.round(c.measureText(e.value ?? e.textContent).width), e.clientWidth]; };
+        const val = [...document.querySelectorAll('#p-table .stp-in, #p-table .stp-v')], q = [...document.querySelectorAll('#p-table .stp-b')].map(e => e.getBoundingClientRect());
+        return { kg: [...document.querySelectorAll('#p-table .stp-in')].map(e => e.value), stretti: val.map(largo).filter(([t, w]) => t > w + 0.5).map(([t, w]) => `${t} px in ${w}`),
+          fuori: document.documentElement.scrollWidth > innerWidth || q.some(r => r.left < 0 || r.right > innerWidth), piccoli: q.filter(r => r.width < 43.5 || r.height < 43.5).length, font: Math.min(...val.map(e => parseFloat(getComputedStyle(e).fontSize))) };
+      }, kg);
+      const caso = `${forma} ${kg} a ${width}px`;
+      ok(m.kg.length > 0 && m.kg.every(v => v === kg) && !m.fuori && !m.piccoli && m.font >= MIN_FONT, `timer, ${caso}: ${m.kg.length} righe, tutto nello schermo, pulsanti ≥ 44, numeri da ${m.font} px`);
+      if (m.stretti.length) (NOTI.includes(caso) ? noti : tagliati).push(`${caso} (${m.stretti[0]})`);
+    }
+    if (SHOTS) await pg.screenshot({ path: `${SHOTS}/ui-mezzi-${width}-${forma.replace('/', '')}.png` });
   }
   ok(errs.length === 0, 'nessun errore JS' + (errs.length ? ': ' + errs.join(' | ') : ''));
-  // Difetto noto, tasks/001: a 375 e 320 px l'app taglia il valore. Si tollera solo questo; ogni altro esito fa fallire la prova.
-  // Quando l'app è corretta, togliere NOTI: il controllo torna severo anche a 375 e 320.
-  const NOTI = ['375px: ', '320px: '], nuovi = cut.filter(x => /nessuna riga/.test(x) || !NOTI.some(n => x.startsWith(n)));
-  ok(nuovi.length === 0, 'timer Overhead press: "13.5" presente a tutte le larghezze e leggibile a 390 px' + (nuovi.length ? ' — ' + nuovi.join('; ') : ''));
-  if (cut.length) console.log('DIFETTO NOTO (tasks/001): timer Overhead press, "13.5" tagliato a ' + cut.join('; '));
-  else console.log('ok  timer Overhead press: "13.5" leggibile anche a 375 e 320 px (difetto noto risolto: togliere NOTI da ui-audit.mjs)');
+  ok(tagliati.length === 0, 'timer: "13.5" e "102.5" interi a 390, 375 e 320 px, nelle card L/R e nelle righe normali' + (tagliati.length ? ' — tagliati: ' + tagliati.join('; ') : ''));
+  if (noti.length) console.log('DIFETTO NOTO (tasks/002): kg tagliati nelle righe con i pallini: ' + noti.join('; '));
 }
 await b.close(); console.log('AUDIT UI OK');
