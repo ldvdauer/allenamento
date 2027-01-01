@@ -21,4 +21,28 @@ Dare più spazio al numero dei kg in `src/style.css` (regole della tabella, circ
 
 ## Esito
 
-—
+### Dev, 1 gennaio 2027 (criteri 1-3)
+
+**Che cosa è cambiato.** In `src/style.css` lo spazio va prima ai kg: quando manca, si stringe lo stepper delle reps, fino a due cifre. Sotto i 390 px la tabella si allarga verso i bordi (a 375 px da 18 a 10 px per lato, a 320 px 8 px). A 320 px i numeri di reps e kg scendono da 16 a 15 px.
+
+Spazio per il numero dei kg, in px. Tra parentesi la larghezza di "102.5"; "13.5" ne chiede 36 a 18 px di carattere.
+
+| Schermo | L/R prima | L/R dopo | Righe normali prima | Righe normali dopo |
+|---|---|---|---|---|
+| 320 | 20 (43) | 44 (41) | 30 (43) | 52 (41) |
+| 375 | 28 (49) | 52 (49) | 44 (49) | 52 (49) |
+| 390 | 36 (49) | 52 (49) | 44 (49) | 52 (49) |
+
+A tutte e tre le larghezze, nella tabella del timer: nessuno scorrimento orizzontale, pulsanti −/+ 44 × 44. `npm run check` e `npm run test:browser` passano.
+
+**Scostamenti.**
+- "102.5" era tagliato anche a 390 px, quindi la correzione vale a ogni larghezza. A 390 px lo stepper dei kg è più largo di 8 px nelle righe normali e di 16 nelle card L/R, dove quello delle reps si stringe di 12; il resto è uguale.
+- Una riga in `src/app.js`: lo stepper dei kg ha la classe `stp-kg`, per distinguerlo da quello delle reps.
+- Le regole per schermi stretti valgono sotto i 375 px, non più fino a 360.
+- A 320 px il carattere scende anche per le reps, così i due numeri della riga restano uguali.
+
+**Resta aperto.** Righe con ripetizioni, pallini delle serie raggruppate e kg insieme (provato 3 × 3 da 12 reps): "102.5" resta tagliato a 320, 375 e 390 px e "13.5" a 320. Era così anche prima, in misura maggiore.
+
+**Non verificato.** iPhone vero: il carattere di iOS può essere più largo di quello di Chrome, e a 320 px il margine è di 3 px.
+
+**Per Test.** `ui-audit` segnala che il difetto noto è risolto: si può togliere `NOTI`.
