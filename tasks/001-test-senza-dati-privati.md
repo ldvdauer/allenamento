@@ -61,5 +61,5 @@ Cinque criteri su cinque superati. Trovato un difetto dell'app, non corretto.
 
 ### Suggerimenti
 
-- `Karma - Fase 1.yaml` non serve più a nessuna prova: si può togliere dal repository pubblico (resta nella storia di git).
+- `Karma - Fase 1.yaml`, un programma vero nel repository pubblico, ora serve solo a `test/core.test.js:460`: portando quel test su `programma.yaml` si può togliere (resta nella storia di git).
 - `README.md` e `PROGETTO.md` dicono ancora che le prove richiedono `private/`: da aggiornare.
