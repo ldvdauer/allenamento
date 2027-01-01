@@ -4,9 +4,9 @@ Chi riprende il progetto, persona o agente, parte da qui. Regole di lavoro: `AGE
 
 ## Stato
 
-- **Ora:** app in uso quotidiano da Leo, versione in `docs/version.json`. Ultima consegna: barra di stato coperta e pagina ferma sotto il timer (PR #41, 30 dicembre 2026)
+- **Ora:** app in uso quotidiano da Leo, versione in `docs/version.json`. Ultima consegna: mezzi chili interi nel timer (task 002, 1 gennaio 2027)
 - **Fase:** funzioni congelate. Si lavora su aspetto, comodità d'uso e difetti; una funzione nuova solo se la chiede Leo
-- **Prossimo passo:** `tasks/002-mezzi-chili-nel-timer.md`, da approvare
+- **Prossimo passo:** nessun task aperto; si parte dalla prossima richiesta di Leo
 - **App:** https://ldvdauer.github.io/allenamento/
 
 ## Concept
@@ -59,14 +59,13 @@ Circuiti e superset, modelli di sessione, critical force e Tindeq, elenco delle 
 - Durante una transizione tra schermate (0,2–0,4 s) un tocco va perso.
 - La categoria di un esercizio standard è fissa.
 - Il ▶ c'è solo nella giornata di oggi.
-- Il repository è pubblico e contiene un programma vero di Leo, `Karma - Fase 1.yaml`, usato da `test/core.test.js`.
+- Il repository è pubblico: un programma vero di Leo, tolto il 1 gennaio 2027, resta nella storia di git.
 - Un programma tagliato da una versione precedente alla PR #40 non riprende da solo: va eliminato e reimportato.
 
 ## Aperte
 
-- Difetto medio: nel timer, a 375 px o meno, i mezzi chili si leggono tagliati (`tasks/002-mezzi-chili-nel-timer.md`).
-- `Karma - Fase 1.yaml` serve ormai solo a un test unitario: si può togliere dal repository pubblico (resta nella storia di git).
-- Non verificati su iPhone: correzioni della PR #41 (fascia della barra di stato, scorrimento della tabella nel timer), switch nativi, sfocatura della barra, swipe dal bordo, audio con app di musica diverse da Spotify.
+- Difetto lieve: nel timer, nelle righe con i pallini delle serie raggruppate più reps e kg, "102.5" si legge tagliato (`tasks/002-mezzi-chili-nel-timer.md`).
+- Non verificati su iPhone: kg con mezzo chilo nel timer L/R, correzioni della PR #41 (fascia della barra di stato, scorrimento della tabella nel timer), switch nativi, sfocatura della barra, swipe dal bordo, audio con app di musica diverse da Spotify.
 
 ## Storia
 
