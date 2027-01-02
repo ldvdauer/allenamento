@@ -23,4 +23,19 @@ Cambiato dall'orchestratore dopo l'approvazione, per semplificare: la prima vers
 
 ## Esito
 
-—
+### Dev, 2 gennaio 2027
+
+In `allenamento-backup`, branch `pacchetti-005`: `copia-app.sh` riscritto, identità git in `backup.yml`, README aggiornato. Il controllo dei dati non cambia.
+
+- **Verifica:** prima del commit il pacchetto si clona e i suoi branch si confrontano con l'originale, commit per commit.
+- **Novità:** confronto con l'ultimo pacchetto aggiunto secondo la storia di git. Se nello stesso giorno cambia solo un altro branch, il nome finisce in `-2`, `-3`.
+- **Salvataggi dell'app:** se il push è respinto, il commit del pacchetto si rimette dopo quello dell'app e si riprova, cinque volte in tutto. Poi errore.
+- **Branch:** si salva su quello da cui gira il lavoro, `main` ogni giorno. Avviato da `pacchetti-005`, non scrive su `main`.
+
+Provato con repository finti: file in `.github/workflows/` in `main` e in un branch, storia riscritta, `x` rinominato `x/y`, due salvataggi durante il push, originale vuoto o irraggiungibile, push sempre respinto, nome già occupato. Tutto come previsto. Provato anche con l'app vera, in una destinazione finta: `git clone` del pacchetto apre `main`.
+
+**Scostamento:** un pacchetto pesa 1 MB, non 748 KB: con il ritmo del piano sono circa 270 MB l'anno.
+
+**Per Test:** `test/prova.sh` dà 27 falliti su 56, perché molti controlli cercano i branch `app/*`: vanno riscritti.
+
+**Non verificato:** il lavoro su GitHub (criterio 6).
