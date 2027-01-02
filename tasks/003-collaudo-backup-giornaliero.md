@@ -55,3 +55,16 @@ Il backup giornaliero è stato scritto e provato dall'orchestratore, senza Dev e
 - **Difetto 3:** quando arriva una versione riscritta mai vista, la copia si salva e il lavoro fallisce, così arriva l'avviso. Il README spiega da quale branch ripristinare.
 - **Difetto 4:** se il file dei dati c'è stato e ora manca, errore.
 - **Difetto 5:** resta. Leo ha scelto l'avviso a 7 giorni sapendo che può scattare durante una pausa.
+
+### Dev, 2 gennaio 2027: difetti 1-4
+
+In `allenamento-backup`, branch `collaudo-003`. Il workflow non cambia.
+
+- **1:** `controlla-dati.sh` applica le regole di `validState`. Confrontate con l'app su 17 file inventati, validi e rotti: stesso esito. Il campo `v` non si controlla più, perché l'app non lo chiede. Il file vero passa.
+- **2:** `copia-app.sh` copia `main` per primo, prosegue dopo un errore e alla fine fallisce con l'elenco. Un `x/y` che si scontra con una vecchia copia `x` resta non copiato, e l'errore torna ogni giorno finché quel branch esiste.
+- **3:** una versione riscritta mai vista si salva in `app-riscritta/` e fa fallire il lavoro, una volta per versione. Vale per ogni branch, non solo `main`. Il README dice da quale branch ripristinare.
+- **4:** file dei dati presente nella cronologia ma assente ora: errore.
+
+`test/prova.sh`: 51 controlli superati, 0 falliti. I 5 "DIFETTO NOTO" risultano risolti: Test può farne controlli normali.
+
+**Non verificato:** il lavoro su GitHub con gli script nuovi e l'email di errore.
