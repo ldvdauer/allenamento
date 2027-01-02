@@ -17,4 +17,33 @@ Il backup giornaliero è stato scritto e provato dall'orchestratore, senza Dev e
 
 ## Esito
 
-—
+### Test, 2 gennaio 2027
+
+**Il backup funziona nei casi di tutti i giorni; il criterio 3 è superato solo in parte**, quindi per regola la consegna si ferma. La correzione è di una riga e il caso è improbabile: decide l'orchestratore.
+
+1. **Superato nei casi normali.** Nell'unico lavoro girato su GitHub (avviato a mano) `app/main` e i 2 branch non uniti coincidono con l'originale di quel momento. Una prova a secco con l'originale di oggi copia anche il branch aperto dopo. Eccezioni: difetti 2 e 3.
+2. **Superato.** Storia riscritta, branch cancellato o ricreato, `main` riportato indietro, originale vuoto, senza `main` o irraggiungibile: niente si perde. Una ripetizione senza novità non scrive nulla.
+3. **Superato in parte.** Fallisce con un file troncato, vuoto, non JSON o senza registrazioni, e da 7 giorni esatti; passa a 6 giorni e 23 ore. Copia e controllo sono indipendenti. Restano i difetti 1 e 4.
+4. **Superato.** 12 salvataggi durante la copia: tutti arrivati, l'ultimo intatto. Il lavoro non scrive mai sul branch dei dati.
+5. **Superato.** App riscaricata da `app/main`, avviata dalla sua cartella `docs/`, 58 test unitari su 58. Con il file vero, in locale: 33 giornate e 16 test identici dopo il riavvio, sia da file sia da GitHub (rete simulata).
+6. **Superato.** `test/prova.sh` nel repository del backup: 46 controlli superati, 0 falliti, 5 stampati come "DIFETTO NOTO". Solo repository finti e dati inventati. Cinque rotture apposta degli script, tutte scoperte.
+
+### Difetti (ognuno riprodotto più volte)
+
+1. **Il controllo accetta un file che l'app non sa ripristinare** (è ciò che manca al criterio 3). Passi: backup senza `tests` o senza `exercises`. Atteso: errore. Ottenuto: passa, ma l'app lo rifiuta come non valido. `controlla-dati.sh:8`; la regola dell'app è `validState` in `src/core.js`.
+2. **Medio. Un branch che non si può copiare blocca anche `main`.** Passi: copiato il branch `x`, nell'originale si cancella `x` e si crea `x/y`. Atteso: `main` si copia lo stesso. Ottenuto: il lavoro fallisce su `x/y` e si ferma; i branch dopo, in ordine alfabetico, non si copiano più, `main` compreso. L'errore si ripete ogni giorno. `copia-app.sh:14-28`.
+3. **Medio. Se la storia di `main` viene riscritta, `app/main` resta vecchio per sempre** e il lavoro risulta riuscito, con un solo avviso nel log. Le versioni nuove sono in `app-riscritta/main/…`, ma il README fa ripristinare da `app/main`. `copia-app.sh:20-24`.
+4. **Medio. Se il file dei dati sparisce, il controllo passa** con l'avviso "non ha ancora salvato". Passi: file salvato, poi cancellato dal branch. Atteso: errore. `controlla-dati.sh:7`.
+5. **Lieve. Possibile falso allarme.** L'app carica solo se c'è qualcosa di nuovo (`src/app.js:243`): dopo 7 giorni senza modifiche arriva l'errore, ogni giorno, anche se tutto funziona. Visto nel codice, non riprodotto con l'app.
+
+### Non verificato
+
+- L'avvio programmato: finora c'è stato un solo lavoro, a mano, quando i dati non erano ancora arrivati. Il controllo su GitHub non ha mai visto il file vero.
+- L'email di errore. GitHub la manda a chi ha scritto il workflow per ultimo, e quel commit non è firmato con l'indirizzo di Leo: va provata.
+- Un file in `.github/workflows/` nel repository dell'app: il token del lavoro potrebbe non avere il permesso di copiarlo, e si ricadrebbe nel difetto 2. Oggi non ce ne sono.
+- Il ripristino da GitHub con un token vero e su iPhone; la pubblicazione di `docs/` con GitHub Pages.
+
+### Suggerimenti
+
+- Copiare `main` per primo, e gli altri branch anche se uno fallisce, segnalando l'errore alla fine.
+- Le PR non sono nel backup, ma `PROGETTO.md` rimanda a loro per la storia delle decisioni.
