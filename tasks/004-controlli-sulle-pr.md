@@ -15,8 +15,8 @@ Scelto da Leo il 2 gennaio 2027, dopo l'analisi della configurazione di Claude C
 
 ## Esito
 
-- Criterio 1: si verifica sulla PR di questo task, la prima a eseguirlo. Su una copia pulita, prima delle modifiche, `npm run check` passava (58 test superati).
-- Criterio 2: nome letto dal file. Il caricamento con entrambi i repository si prova dopo l'unione delle due PR: **non verificato**.
+- Criterio 1: superato sulla PR 47 il 2 gennaio 2027, in 8 secondi. Il caso rosso non è stato provato.
+- Criterio 2: con entrambi i repository nella stessa sessione, sui branch delle due PR, compaiono sia `test-taskvalley` sia `test-allenamento`; `test` non c'è più.
 - Criterio 3: nessun file in `src/` modificato.
 
 **Fuori da questo task:** il controllo segnala ma non blocca l'unione, perché `main` non è protetto. Le prove nel browser restano di Test.
