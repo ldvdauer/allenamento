@@ -68,3 +68,19 @@ In `allenamento-backup`, branch `collaudo-003`. Il workflow non cambia.
 `test/prova.sh`: 51 controlli superati, 0 falliti. I 5 "DIFETTO NOTO" risultano risolti: Test può farne controlli normali.
 
 **Non verificato:** il lavoro su GitHub con gli script nuovi e l'email di errore.
+
+### Test, 2 gennaio 2027: ricontrollo delle correzioni
+
+**Consegna superata.** I difetti 1-4 sono corretti e il criterio 3 ora è superato per intero. Nessuna regressione trovata.
+
+`test/prova.sh`: 61 controlli superati, 0 falliti, 0 prove saltate, 0 difetti noti. I cinque "DIFETTO NOTO" sono controlli normali. Aggiunti:
+
+- **Dati:** controllo e app danno lo stesso verdetto su 24 varianti del file, valide e rotte.
+- **Copia:** `main` per primo; un errore su `main` o su un altro branch non ferma gli altri, e `main` si recupera al giro dopo; una versione riscritta dà errore una volta sola.
+- **Mai forzare, mai cancellare:** ricerca nei comandi di script e workflow, più una spia che in tutte le prove annota i push che riscrivono o cancellano un branch. Nessuno.
+
+Cinque rotture apposta degli script corretti, tutte scoperte.
+
+**Da sapere:** in un clone senza storia il controllo vede la data dell'ultimo commit qualsiasi e non si accorge di un file sparito. Il workflow scarica tutta la storia, e ora una prova lo pretende.
+
+**Non verificato:** il lavoro su GitHub con gli script nuovi, l'avvio programmato e l'email di errore.
