@@ -25,6 +25,8 @@ Dev e Test possono girare come agenti avviati dalla chat o come thread separati 
 
 I task di sole prove li svolge Test e li ricontrolla l'orchestratore, in un clone pulito.
 
+**Anche `allenamento-backup` segue questo flusso** (repository privato con il backup giornaliero): i task stanno qui in `tasks/`, Dev scrive gli script, Test li collauda, una PR in quel repository e Leo approva. Fa eccezione solo `allenamento-backup.json`, che scrive l'app: nessun agente lo modifica.
+
 Un ritocco piccolo (un colore, un testo) può stare in un task di poche righe e in un collaudo ridotto. Le domande a Leo sono sempre a scelta multipla.
 
 Se il lavoro passa a un altro agente o thread, chi lascia fa push di tutto e chi riceve riparte da `PROGETTO.md` e dal task, non dalla chat. Se qualcosa è ambiguo o contraddittorio, fermati e segnalalo.
