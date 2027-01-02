@@ -39,3 +39,22 @@ Provato con repository finti: file in `.github/workflows/` in `main` e in un bra
 **Per Test:** `test/prova.sh` dà 27 falliti su 56, perché molti controlli cercano i branch `app/*`: vanno riscritti.
 
 **Non verificato:** il lavoro su GitHub (criterio 6).
+
+### Test, 2 gennaio 2027
+
+**Consegna superata, 6 criteri su 6.** Un solo difetto, lieve.
+
+1. **Superato.** Copia riuscita con file in `.github/workflows/` in `main` e in un branch, su una destinazione finta che li rifiuta come GitHub. Nessun token in più.
+2. **Superato.** Ogni pacchetto, da solo, ricostruisce tutti i branch sugli stessi commit. Un pacchetto troncato o senza un branch non si salva e il lavoro fallisce.
+3. **Superato.** Storia riscritta, branch cancellati o rinominati da `x` a `x/y`: niente si perde e niente si blocca. I pacchetti di prima restano identici; senza novità non si scrive nulla, neanche dopo una PR unita.
+4. **Superato.** Dal pacchetto vero, scaricato da GitHub: `git clone`, `npm ci`, 58 test su 58. L'app si avvia e reimporta il backup vero, in locale, con 33 giornate e 16 test identici.
+5. **Superato.** 14 salvataggi, 2 prima del push e 12 durante la copia: tutti nella storia, l'ultimo intatto. Il file dei dati non viene mai toccato.
+6. **Superato con la PR #47 aperta.** Lavoro 53318511547 su GitHub: riuscito, un pacchetto salvato. I suoi 49 branch coincidono con l'originale; uno solo è andato avanti di un commit dopo la copia.
+
+Altri casi provati: push sempre respinto (errore, destinazione invariata, pacchetto completo al giro dopo); ultimo pacchetto rimosso o illeggibile (se ne fa un altro); dati di 8 giorni fa con un pacchetto di oggi (il controllo fallisce comunque: i pacchetti non ringiovaniscono i dati).
+
+`test/prova.sh`, riscritto per i pacchetti: 68 controlli superati, 0 falliti, 1 "DIFETTO NOTO". Otto rotture apposta di script e workflow, tutte scoperte. Una spia controlla in ogni prova che la copia aggiunga soltanto pacchetti.
+
+**Lieve: un pacchetto rovinato può passare per buono.** Passi: accorciare di qualche byte l'ultimo pacchetto e rilanciare senza novità nell'app. Atteso: pacchetto nuovo. Ottenuto: "Nessuna novità", finché l'app non cambia. Si confronta solo l'intestazione: `copia-app.sh:21`. Può succedere solo se qualcuno modifica il file a mano, e la versione buona resta nella cronologia.
+
+**Non verificato:** il lavoro da `main` e quello programmato; il caso con la PR #47 unita, provato solo in locale; l'email di errore; un salvataggio dell'app nell'istante esatto del push su GitHub. Ora i due scrivono sullo stesso branch: GitHub potrebbe respingere quello dell'app, che in quel caso mostra l'errore e riprova più tardi.
