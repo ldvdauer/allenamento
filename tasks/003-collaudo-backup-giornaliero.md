@@ -47,3 +47,11 @@ Il backup giornaliero è stato scritto e provato dall'orchestratore, senza Dev e
 
 - Copiare `main` per primo, e gli altri branch anche se uno fallisce, segnalando l'errore alla fine.
 - Le PR non sono nel backup, ma `PROGETTO.md` rimanda a loro per la storia delle decisioni.
+
+### Orchestratore, 2 gennaio 2027: correzioni assegnate a Dev
+
+- **Difetto 1:** il controllo usa le stesse regole di `validState` dell'app.
+- **Difetto 2:** `main` si copia per primo; un branch che fallisce non ferma gli altri, e il lavoro fallisce alla fine elencandoli.
+- **Difetto 3:** quando arriva una versione riscritta mai vista, la copia si salva e il lavoro fallisce, così arriva l'avviso. Il README spiega da quale branch ripristinare.
+- **Difetto 4:** se il file dei dati c'è stato e ora manca, errore.
+- **Difetto 5:** resta. Leo ha scelto l'avviso a 7 giorni sapendo che può scattare durante una pausa.
