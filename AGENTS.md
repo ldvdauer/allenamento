@@ -53,7 +53,7 @@ Se il lavoro passa a un altro agente o thread, chi lascia fa push di tutto e chi
 | Comando | Cosa fa |
 |---|---|
 | `npm ci` | Installa gli strumenti di sviluppo |
-| `npm run check` | Lint, test unitari e build di prova in `dist/`: il controllo rapido di Dev |
+| `npm run check` | Lint, test unitari e build di prova in `dist/`: il controllo rapido di Dev, ripetuto da GitHub su ogni PR (`.github/workflows/check.yml`) |
 | `npm run build` | Build da pubblicare: scrive `dist/` e `docs/` con una nuova versione |
 | `npm run test:browser` | Tutte le prove nel browser, sulla build in `dist/` |
 

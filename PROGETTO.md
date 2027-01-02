@@ -75,4 +75,4 @@ Repository privato `ldvdauer/allenamento-backup`, dal 2 gennaio 2027: l'app ci s
 
 ## Storia
 
-Le decisioni nascono dall'uso: le PR spiegano ogni cambiamento con richiesta, modifiche e test. Fino alla #41 il lavoro è stato fatto direttamente in chat; dalla #42 segue `AGENTS.md` e `tasks/`.
+Le decisioni nascono dall'uso: le PR spiegano ogni cambiamento con richiesta, modifiche e test. Fino alla #41 il lavoro è stato fatto direttamente in chat; dalla #42 segue `AGENTS.md` e `tasks/`; dal 2 gennaio 2027 `npm run check` gira su ogni PR (`tasks/004-controlli-sulle-pr.md`).
