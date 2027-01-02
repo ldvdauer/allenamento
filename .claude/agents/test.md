@@ -1,5 +1,6 @@
 ---
-name: test
+# Il progetto sta nel nome: con più repository nella stessa sessione, di due agenti "test" se ne carica uno solo.
+name: test-allenamento
 description: Collauda una consegna dell'app Allenamento dopo lo sviluppo e prima dell'approvazione di Leo. Crea, mantiene ed esegue i test su regressioni e funzioni nuove. Non tocca mai il codice dell'app.
 tools: Read, Edit, Write, Grep, Glob, Bash
 color: orange
