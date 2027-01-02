@@ -51,7 +51,13 @@ Chi riprende il progetto, persona o agente, parte da qui. Regole di lavoro: `AGE
 Voto della giornata, proposta automatica del carico, riquadro Consistency, grado massimo settimanale, categoria Warm-up, due sedute nello stesso giorno, scheda progetto, formato .blokplan, legenda dei pallini, checklist e stati Possible/Dropped dei viaggi, swipe completo per eliminare, gesto "indietro" fatto da noi (lo fa già iOS), loghi veri delle board, audio in background per la schermata di blocco.
 
 ### Rimandati
+- **Backup per altri utenti** (2 gennaio 2027): non si può chiedere a tutti un repository e un token. Per ora usano il file su iCloud. Se l'app verrà usata davvero da altri: codice di recupero, dati cifrati sul telefono e un piccolo server che conserva un file per utente, senza account. Un database solo per più dispositivi con lo stesso account o per dati condivisi.
+
 Circuiti e superset, modelli di sessione, critical force e Tindeq, elenco delle vie con esito, chip nella vista Week, scala V, più profili, app nativa.
+
+## Backup di Leo
+
+Repository privato `ldvdauer/allenamento-backup`, dal 2 gennaio 2027: l'app ci salva i dati dopo ogni modifica, un lavoro giornaliero ci copia questo repository (branch `app/*`) e avvisa se i dati non arrivano da 7 giorni. Ripristino: README di quel repository.
 
 ## Limiti noti
 
