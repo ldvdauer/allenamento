@@ -57,7 +57,7 @@ Circuiti e superset, modelli di sessione, critical force e Tindeq, elenco delle 
 
 ## Backup di Leo
 
-Repository privato `ldvdauer/allenamento-backup`, dal 2 gennaio 2027: l'app ci salva i dati dopo ogni modifica, un lavoro giornaliero ci copia questo repository (branch `app/*`) e avvisa se i dati non arrivano da 7 giorni. Ripristino: README di quel repository. Collaudato nel task 003; prove ripetibili con `test/prova.sh`. Non verificata l'email di errore. Le PR di questo repository non sono nel backup.
+Repository privato `ldvdauer/allenamento-backup`, dal 2 gennaio 2027: l'app ci salva i dati dopo ogni modifica, un lavoro giornaliero ci copia questo repository (pacchetti git in `app/`, perché GitHub vieta di copiare i branch con i file dei workflow) e avvisa se i dati non arrivano da 7 giorni. Ripristino: README di quel repository. Collaudato nei task 003 e 005; prove ripetibili con `test/prova.sh`. Non verificata l'email di errore. Le PR di questo repository non sono nel backup.
 
 ## Limiti noti
 
